@@ -1,0 +1,190 @@
+{
+  "intervals": [
+    [
+      null,
+      null
+    ],
+    [
+      5,
+      null
+    ],
+    [
+      null,
+      "adaptive"
+    ],
+    [
+      0,
+      "time"
+    ],
+    [
+      2.5,
+      "time"
+    ]
+  ],
+  "states": [
+    {
+      "busy": false,
+      "loading": false,
+      "batch": null,
+      "config": null,
+      "result": null
+    },
+    {
+      "busy": false,
+      "loading": false,
+      "batch": {
+        "state": "draft"
+      },
+      "config": {
+        "models": [
+          {
+            "id": "turbo",
+            "available": true
+          }
+        ]
+      },
+      "result": {
+        "job": {
+          "state": "completed"
+        }
+      },
+      "model": "turbo"
+    },
+    {
+      "busy": false,
+      "loading": false,
+      "batch": {
+        "state": "resetting"
+      },
+      "config": {
+        "models": [
+          {
+            "id": "turbo",
+            "available": true
+          }
+        ]
+      },
+      "result": {
+        "job": {
+          "state": "completed"
+        }
+      },
+      "model": "turbo"
+    },
+    {
+      "busy": false,
+      "loading": false,
+      "batch": {
+        "state": "reset_failed"
+      },
+      "config": {
+        "models": [
+          {
+            "id": "turbo",
+            "available": false
+          }
+        ]
+      },
+      "result": null,
+      "model": "turbo"
+    },
+    {
+      "busy": true,
+      "loading": false,
+      "batch": {
+        "state": "running"
+      },
+      "config": {
+        "models": [
+          {
+            "id": "turbo",
+            "available": true
+          }
+        ]
+      },
+      "result": {
+        "job": {
+          "state": "completed"
+        }
+      },
+      "model": "turbo"
+    },
+    {
+      "loading": true,
+      "batch": {
+        "state": "stopped"
+      },
+      "config": {
+        "models": []
+      },
+      "result": {
+        "job": {
+          "state": "completed"
+        }
+      }
+    }
+  ],
+  "expected": {
+    "labels": [
+      "자동",
+      "5초 목표",
+      "가독성 최적화",
+      "0초 목표",
+      "2.5초 목표"
+    ],
+    "controls": [
+      {
+        "resetting": false,
+        "active": false,
+        "draft": true,
+        "available": {
+          "undefined": true
+        },
+        "ready": false,
+        "blocked": false
+      },
+      {
+        "resetting": false,
+        "active": false,
+        "draft": true,
+        "available": true,
+        "ready": true,
+        "blocked": false
+      },
+      {
+        "resetting": true,
+        "active": true,
+        "draft": false,
+        "available": true,
+        "ready": false,
+        "blocked": true
+      },
+      {
+        "resetting": true,
+        "active": false,
+        "draft": false,
+        "available": false,
+        "ready": false,
+        "blocked": true
+      },
+      {
+        "resetting": false,
+        "active": true,
+        "draft": false,
+        "available": true,
+        "ready": true,
+        "blocked": true
+      },
+      {
+        "resetting": false,
+        "active": false,
+        "draft": false,
+        "available": {
+          "undefined": true
+        },
+        "ready": false,
+        "blocked": true
+      }
+    ]
+  }
+}

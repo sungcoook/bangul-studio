@@ -1,0 +1,634 @@
+/*
+ * workspace-shell.css - 작업 화면 전체 틀과 검토 영역 면 구성, 선택 색, 테마 전환 중(.theme-changing)에만 켜는 140ms 색 전환.
+ *   (바로잡음: 예전 설명은 '색 애니메이션 끄기'였으나, 아래 .theme-changing 규칙은 전환하는 동안 색 transition을 켠다.
+ *   theme.js가 <html>에 .theme-changing을 붙였다가 THEME_SWITCH_MS(180ms) 뒤 뗀다.)
+ *   그 밖에 맡는 것: 2열 작업 영역 격자, 검토 머리(파일 이동·보기 칩), 자막 행 면, 하단 바 버튼 줄, 대화상자 면, 스크롤바,
+ *   모서리 사다리, 처리 단계 stepper·영상 상태 배지, 펼침 목록 카드, 영상 플레이어 칸, 곁 패널(목차/요약·문제·결과 표·JSON),
+ *   문제 카드, 결과 표, 생성 범위 슬라이더.
+ *
+ * 로드 순서: index.html에서 18번째, 마지막이다. 같은 구체성이면 이 파일이 앞 파일을 모두 이기므로 양 테마 공통 기하·최종 색을 여기 둔다.
+ *   단, 앞 파일이라도 구체성이 높으면 이긴다. 예: analysis.css의 .result-top .review-heading-actions button이 아래
+ *   .view-controls button(36px)을 이겨 보기 칩은 실제로 30px이다(analysis.css 머리 주석, DESIGN.md의 36px과 다름).
+ *   한 파일 안에서도 아래쪽 블록이 위쪽을 덮도록 덧붙여 왔다(예: 'Layout refinement'·'TDS 컴포넌트 개편' 블록).
+ * 이 파일의 클래스·속성을 만드는 JS: 자막 행·빈 화면은 transcript.js, 곁 패널 상태 .review-main[data-side]는 analysis.js markSide,
+ *   영상 비율 --video-ratio·.player-collapsed는 video-review.js, 단계 data-state·data-pulsing·data-last-visible은 progress-status.js,
+ *   영상 상태 배지 .status.*는 queue-view.js, 슬라이더 --stage-ratio·data-value·data-dragging·data-pointer-focus는 generation-controls.js,
+ *   문제 카드는 question-view.js, 결과 표는 result-table.js, JSON 카드는 json-view.js, 기록 선택칸 머리 #manage-history는 app.js,
+ *   .theme-changing은 theme.js. 그 밖의 뼈대는 index.html 정적 마크업이다.
+ * 자주 나오는 수치: 760/761px(한 열 ↔ 두 열), 1200px(중간 폭 여백 16px), 1100px(자막과 곁 패널을 나란히 둘 최소 폭),
+ *   높이 820px(노트북 높이에서 사이드바 간격 압축), 64px(헤더 높이, header.css), 140ms(색 전환, DESIGN.md '동작').
+ */
+/* Workspace composition and review surfaces. Palette lives in tokens.css. */
+body { background:var(--color-canvas); }
+::selection { background:var(--color-selected); color:var(--color-ink); }
+:root[data-theme=dark] ::selection,:root[data-theme=dark] .setup ::selection { background:var(--color-selection-bg); color:var(--color-selection-ink); }
+textarea,input { caret-color:var(--color-primary); }
+* { scrollbar-width:thin; scrollbar-color:var(--color-scrollbar) transparent; }
+/* 얇은 스크롤바: Firefox 계열은 scrollbar-width, Chrome은 ::-webkit-scrollbar(8px 폭, 손잡이는 투명 2px 테두리로 4px 굵기처럼 보임). */
+::-webkit-scrollbar { width:8px; height:8px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { border:2px solid transparent; border-radius:8px; background:var(--color-scrollbar); background-clip:padding-box; }
+.setup ::-webkit-scrollbar-thumb { background-color:var(--color-sidebar-scrollbar); }
+/* 작업 영역: [사이드바 304~368px(화면 폭 26%)][검토 영역 나머지]. 높이는 화면 - 헤더 64px, 최대 폭 1800px(헤더 안쪽 1752px과 짝). */
+.workspace {
+ display:grid; grid-template-columns:clamp(304px,26vw,368px) minmax(0,1fr);
+ height:calc(100vh - 64px); padding:20px 24px; gap:20px; max-width:1800px; margin:0 auto;
+}
+.panel { min-width:0; min-height:0; border-radius:var(--radius-panel); box-shadow:var(--shadow-panel); }
+.results { display:flex; flex-direction:column; height:auto; min-height:0; overflow:hidden; background:var(--color-panel-surface); border-color:var(--color-panel-border); }
+
+/* File identity, navigation, and the three independent views share one header. */
+.result-top { display:flex; align-items:center; flex-shrink:0; gap:16px; padding:16px 20px; background:var(--color-toolbar-surface); border-color:var(--color-divider); }
+.file-navigation { display:flex; align-items:center; flex:1; min-width:0; gap:8px; margin:0; padding:0; border:0; background:transparent; }
+.file-title { gap:8px; }
+.file-title svg { color:var(--color-primary); width:18px; height:18px; }
+/* 파일 이름은 두 줄까지 보이고 넘치면 말줄임(-webkit-line-clamp). 650은 가변 글꼴이라 쓸 수 있는 중간 굵기다. */
+.file-title strong { font-size:17px; line-height:1.4; font-weight:650; letter-spacing:-.01em; white-space:normal; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+#file-position { margin:0 2px 0 6px; color:var(--color-muted); }
+/* Existing previous/next actions: white line icons on a 32px circle in a 36px target. */
+.file-navigation .icon-button { width:36px; height:36px; margin-block:-3px; padding:9px; flex-shrink:0; border:2px solid transparent; border-radius:50%; background:var(--color-quick-action); background-clip:padding-box; color:var(--color-on-action); }
+.file-navigation .icon-button:hover:not(:disabled) { background-color:var(--color-quick-action-hover); border-color:transparent; }
+.file-navigation .icon-button:active:not(:disabled) { background-color:var(--color-quick-action-active); transform:none; }
+.results .file-navigation .icon-button:disabled { color:var(--color-disabled-text); background-color:var(--color-disabled-bg); border-color:transparent; }
+.view-controls { display:flex; align-items:center; flex-shrink:0; border-radius:10px; }
+.view-controls button { gap:6px; border:1px solid var(--color-view-border); color:var(--color-view-ink); background:var(--color-view-surface); font-size:12px; font-weight:600; }
+.view-controls button svg { width:14px; height:14px; }
+/* 펼침 칩(영상 펼치기)의 5px 꺾쇠: 오른쪽·아래 테두리를 45도 돌려 ▼, 펼치면 225도로 ▲. 곁 패널 칩은 아래에서 ::after를 없앤다. */
+.view-controls button::after { content:''; width:5px; height:5px; border-right:1px solid currentColor; border-bottom:1px solid currentColor; transform:translateY(-1px) rotate(45deg); }
+.view-controls button[aria-expanded=true] { color:var(--color-primary-active); background:var(--color-tab-active); border-color:var(--color-view-active-border); }
+.view-controls button[aria-expanded=true]::after { transform:translateY(1px) rotate(225deg); }
+.view-controls button:hover:not(:disabled) { background:var(--color-control-hover); }
+.results .view-controls button:disabled { color:var(--color-disabled-text); background:var(--color-disabled-bg); border-color:var(--color-disabled-border); }
+#review-player.player-collapsed { display:none; }
+.review-player { padding:14px 20px; background:var(--color-surface-subtle); border-color:var(--color-border); }
+#review-video { background:var(--color-video-surface); }
+.player-options button { background:var(--color-control); border-color:var(--color-control-border); }
+
+/* Readable rows, precise time alignment, and independent overview surfaces. */
+/* --subtitle-gutter: 자막 목록 좌우 여백(20px, 761~1200px 16px, 760px 이하 12px). 행 면이 스크롤 칸 끝까지 차도록 행이 이 값만큼 음수 여백을 쓴다.
+   --review-time-width: 자막 행의 시각 버튼 칸 폭(video-review.css 격자). */
+.subtitle-body { min-height:0; --subtitle-gutter:20px; padding:8px var(--subtitle-gutter); background:var(--color-surface); --review-time-width:108px; }
+/* Extend row backgrounds to the scrollport; one shared inset owns cue spacing. */
+#subtitle-body .segment { margin-inline:calc(0px - var(--subtitle-gutter)); padding:7px var(--subtitle-gutter); gap:10px; border-color:var(--color-divider); }
+#subtitle-body .segment:hover { background:var(--color-surface-subtle); }
+#subtitle-body .cue-jump { color:var(--color-primary-active); border-color:transparent; font-family:var(--font-ui); font-variant-numeric:tabular-nums; }
+#subtitle-body .cue-jump:hover:not(:disabled) { background:var(--color-selected); border-color:var(--color-control-border); }
+#subtitle-body .segment.active-caption { background:var(--color-selected); box-shadow:inset 1px 0 var(--color-selected-edge); } /* 재생 중 자막: 옅은 파랑 면 + 왼쪽 1px 안쪽 선(테두리가 아니라 크기 불변) */
+.segment-text,.segment textarea { line-height:1.8; }
+/* 수정 입력칸: 한 줄 44px에서 내용에 따라 늘고 준다(높이 계산은 subtitle-input-size.js, 그래서 스크롤바를 숨긴다). */
+.segment textarea { min-height:44px; padding:6px 10px; resize:none; overflow-y:hidden; background:var(--color-control); border-color:var(--color-control-border); }
+.transcript-chapter { margin:12px 0 3px; padding:5px 0; border-color:var(--color-border); }
+.transcript-chapter .chapter-jump { background:var(--color-chapters-surface); }
+.review-overview { padding:16px 18px; box-shadow:none; }
+#overview { background:var(--color-summary-surface); }
+.overview-head { padding-bottom:10px; margin-bottom:10px; border-color:var(--color-border); }
+.overview-head h3 { color:var(--color-ink); font-size:14px; }
+.whole-summary-content { line-height:1.85; max-width:78ch; }
+.overview-state { color:var(--color-muted); }
+.overview-close { border:0; color:var(--color-label); }
+.chapter-jump { border:0; background:transparent; color:var(--color-label); }
+.chapter-jump.active { background:var(--color-selected); color:var(--color-primary-active); }
+/* 결과가 준비된 칸(data-ready=true, analysis.js·whole-summary.js)은 생성 버튼 줄과 진행 상태 글을 숨긴다. */
+.overview-section[data-ready=true] .analysis-actions,
+#whole-summary[data-ready=true] #whole-summary-status,
+#chapter-navigation[data-ready=true] #analysis-status { display:none; }
+
+/* Edit on the left, exports on the right; one primary action in each context. */
+.result-bottom { padding:8px 20px 14px; background:var(--color-toolbar-surface); border-color:var(--color-border); }
+.result-info { margin-bottom:8px; color:var(--color-muted); font-size:12px; }
+.actions { align-items:center; gap:8px; }
+.actions>button,.actions .download-wrap>button { border-color:var(--color-control-border); background:var(--color-control); color:var(--color-label); font-size:13px; }
+#compare { margin-right:auto; }
+.actions #cancel { margin-right:auto; }
+/* 수정 모드(변경 저장 버튼이 보일 때)에는 다운로드를 회색 보조 버튼으로 낮춰, 한 화면에 채운 파랑 주요 버튼이 '변경 저장' 하나만 남게 한다. */
+.actions #save:not([hidden])~.download-wrap>#download-toggle:not(:disabled) { color:var(--color-label); background:var(--color-control); border-color:var(--color-control-border); }
+.actions #save:not([hidden])~.download-wrap>#download-toggle:hover:not(:disabled) { background:var(--color-control-hover); }
+.actions #download-toggle,.actions #batch-download-start,.actions #save { height:40px; padding-inline:16px; }
+.actions #download-toggle,.actions #batch-download-start { width:152px; } /* 다운로드 버튼 데스크톱 폭(DESIGN.md) */
+.actions #download-toggle:not(:disabled),.actions #save:not(:disabled) { color:var(--color-on-action); background:var(--color-action); border-color:var(--color-action); }
+.actions #download-toggle:hover:not(:disabled),.actions #save:hover:not(:disabled) { background:var(--color-action-hover); border-color:var(--color-action-hover); }
+.actions .download-wrap { flex-shrink:0; }
+/* 다운로드 메뉴 카드: 280px, 화면이 낮으면 화면 높이 - 160px까지만 펼치고 안에서 스크롤한다. */
+.download-menu { width:280px; max-width:calc(100vw - 48px); max-height:min(560px,calc(100vh - 160px)); overflow-y:auto; overscroll-behavior:contain; padding:6px 6px 10px; background:var(--color-menu-surface); border-color:var(--color-border); box-shadow:var(--shadow-menu); }
+.download-menu button { height:36px; justify-content:flex-start; border:0; background:transparent; color:var(--color-label); }
+.download-menu button:hover:not(:disabled) { background:var(--color-selected); }
+.results button:disabled { opacity:1; color:var(--color-disabled-text); border-color:var(--color-disabled-border); background:var(--color-disabled-bg); }
+.actions #download-toggle:disabled,.actions #save:disabled { color:var(--color-disabled-text); border-color:var(--color-disabled-border); background:var(--color-disabled-bg); }
+
+/* Menus and dialogs use the same ink, surfaces, and action hierarchy. */
+dialog { color:var(--color-ink); background:var(--color-surface); border-color:var(--color-border); box-shadow:var(--shadow-dialog); }
+dialog::backdrop { background:var(--backdrop-dialog); }
+.dialog-header { padding:20px 24px; background:var(--color-toolbar-surface); border-color:var(--color-border); }
+.dialog-header h2 { font-size:18px; letter-spacing:-.01em; }
+.dialog-header button { background:transparent; border:0; color:var(--color-label); }
+.diff-toolbar,.diff-column-head { background:var(--color-surface-subtle); border-color:var(--color-border); }
+.diff-toolbar button { background:var(--color-control); border-color:var(--color-control-border); }
+.diff-body { background:var(--color-surface); }
+.diff-row.changed { border-left-width:1px; }
+.diff-cell { padding-block:12px; }
+.batch-confirm-body,.batch-confirm-actions { background:var(--color-surface); }
+.batch-confirm-actions { border-color:var(--color-border); }
+.empty-state h3 { color:var(--color-ink); font-size:17px; }
+.empty-state p { color:var(--color-muted); }
+.setup .wave-hint { font-size:11px; line-height:16px; } /* 파형이 사이드바 처리 현황에 있던 때의 규칙. 지금 파형은 검토 영역(#review-waveform)에 있어 맞는 요소가 없다 */
+
+/* 모든 버튼: 색 바뀜 140ms, 누르면 1px 내려앉음. 시각·목차·영상 행 버튼처럼 목록 안 버튼은 내려앉지 않게 끈다. */
+button { transition:background-color 140ms ease,border-color 140ms ease,color 140ms ease; }
+button:active:not(:disabled) { transform:translateY(1px); }
+.cue-jump:active:not(:disabled),.chapter-jump:active:not(:disabled),.queue-name:active:not(:disabled) { transform:none; }
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible,summary:focus-visible { outline:2px solid var(--color-focus); outline-offset:2px; }
+
+/* 761~1200px: 여백 16px, 검토 머리는 파일 이름 한 줄 + 보기 칩 오른쪽 정렬 두 줄로 나눈다. */
+@media(max-width:1200px) and (min-width:761px) {
+ .workspace { padding:16px; gap:16px; }
+ .setup .settings-section { padding:16px 16px 12px; }
+ .setup .settings-action,.setup .progress-section { padding:12px 16px; }
+ .queue-section .section-heading { margin-inline:16px; }
+ .result-top { flex-wrap:wrap; padding:12px 16px; gap:10px; }
+ .file-navigation { flex-basis:100%; }
+ .view-controls { margin-left:auto; }
+ .subtitle-body { --subtitle-gutter:16px; }
+ .result-bottom { padding-inline:16px; }
+ .actions { gap:6px; }
+ .actions>button,.actions .download-wrap>button { padding-inline:9px; }
+}
+/* 760px 이하(한 열): 사이드바 아래 검토 영역을 세로로 쌓고, 검토 영역은 화면 높이(최소 760px)를 쓴다. 하단 바는 2열 격자다. */
+@media(max-width:760px) {
+ .workspace { display:flex; flex-direction:column; height:auto; padding:12px; gap:12px; }
+ .results { height:100vh; min-height:760px; }
+ .result-top { flex-direction:column; align-items:stretch; gap:12px; padding:14px 12px; }
+ .file-title strong { font-size:15px; }
+ .view-controls { justify-content:space-between; }
+ .view-controls button { flex:1; }
+ .review-player { padding:12px; }
+ .subtitle-body { --subtitle-gutter:12px; --review-time-width:100px; }
+ #subtitle-body .segment { gap:6px; padding-block:6px; }
+ .review-overview { padding:14px 12px; }
+ .result-bottom { padding:8px 12px 12px; }
+ .actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+ .actions>.download-wrap { min-width:0; }
+ .actions #download-toggle,.actions #batch-download-start { width:100%; padding-inline:9px; }
+ .actions>button,.actions .download-wrap>button { width:100%; padding-inline:9px; }
+ #compare,.actions #cancel { margin-right:0; }
+ #batch-download-menu { left:0; right:auto; }
+ #download-menu { left:auto; right:0; }
+ .dialog-header { padding:16px; }
+ .dialog-header h2 { font-size:16px; }
+ .diff-toolbar { align-items:flex-start; gap:8px; flex-wrap:wrap; padding:10px 12px; }
+ .diff-toolbar div { flex-wrap:wrap; }
+}
+/* Keep the full real waveform and elapsed row clear on laptop-height windows. */
+/* (바로잡음: 지금 사이드바에는 파형이 없다. 이 블록은 높이 820px 이하 노트북 화면에서 사이드바 간격을 줄여 처리 현황과 실행 버튼이 보이게 한다.) */
+@media(max-height:820px) and (min-width:761px) {
+ .workspace { padding-block:16px; }
+ .setup .settings-section { padding-top:12px; padding-bottom:8px; }
+ .setup .section-heading { margin-bottom:6px; }
+ .setup .batch-row { margin-bottom:6px; }
+ .setup .model-field { margin-top:4px; }
+ .setup .model-field legend { margin-bottom:5px; }
+ .setup .interval-field { margin-top:8px; }
+ .setup .progress-section { padding-top:10px; padding-bottom:6px; }
+}
+
+/* .theme-changing은 theme.js가 전환하는 180ms 동안만 <html>에 붙인다. 평소에는 이 transition이 없어 화면을 처음 그릴 때 색이 번지지 않는다. */
+/* 테마 전환 색 transition. UI 모션은 동작 줄이기(Windows '애니메이션 효과' 끔)에서도 끄지 않는다(사용자 결정, 2026-11-11: 어느 PC에서나 같은 전환). */
+.theme-changing body,.theme-changing .app-header,.theme-changing .panel,
+.theme-changing .result-top,.theme-changing .result-bottom,.theme-changing .subtitle-body,
+.theme-changing .review-overview,.theme-changing .progress-section,.theme-changing .settings-action,
+.theme-changing .download-menu,.theme-changing dialog {
+ transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease;
+}
+
+@media(max-width:360px) { .actions #download-toggle,.actions #batch-download-start { padding-inline:6px; gap:5px; } }
+
+/* One drawn chevron inset 12px for every select, so the arrow sits inside the box in both themes. */
+/* 브라우저 기본 화살표를 지우고 --select-chevron 그림(12px)을 오른쪽 12px 안쪽에 둔다. 글자가 화살표에 닿지 않게 오른쪽 패딩 34px(12+12+10). */
+:root select:not([multiple]) { appearance:none; -webkit-appearance:none; background-image:var(--select-chevron); background-repeat:no-repeat; background-position:right 12px center; background-size:12px 12px; padding-right:34px; }
+
+
+/* Layout refinement, both themes: one 36px header axis, quiet time chips, divider-free rows, and the cue count in the action row. */
+.view-controls { gap: 4px; padding: 0; background: transparent; }
+.view-controls button { height: 36px; padding: 0 12px; } /* 주의: analysis.css의 .result-top .review-heading-actions button(구체성이 더 높음)이 30px·좌우 10px로 덮어 이 값은 화면에 남지 않는다 */
+.review-overview { border-color: transparent; }
+.overview-close { height: 28px; padding: 0 10px; background: var(--color-control); }
+.overview-close:hover:not(:disabled) { background: var(--color-control-hover); }
+#subtitle-body .segment { border-bottom-color: transparent; }
+#subtitle-body .cue-jump { background: transparent; }
+/* The chip fills only on a hovered ordinary row; the current cue's own tint is enough. */
+#subtitle-body .segment:not(.active-caption):hover .cue-jump { background: var(--color-control); }
+#subtitle-body .segment.active-caption .cue-jump { background: transparent; }
+@media (min-width: 761px) {
+ .result-bottom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 20px; }
+ .result-bottom .actions { display: contents; }
+ /* The count takes the leftover width and wraps inside itself, so the button row never breaks. */
+ .result-bottom .result-info { order: 3; flex: 1 1 0; min-width: 0; justify-content: flex-start; gap: 0 8px; margin: 0 8px; line-height: 16px; word-break: keep-all; }
+ .result-bottom #edit { order: 1; } .result-bottom #compare { order: 2; }
+ .result-bottom #save,.result-bottom #cancel,.result-bottom .download-wrap { order: 4; }
+ .result-bottom #batch-download-job { order: 0; flex-basis: 100%; }
+ .result-bottom #compare,.actions #cancel { margin-right: 0; }
+}
+@media (max-width: 760px) {
+ /* Download gets its own full-width row under the two edit buttons. */
+ .actions > .download-wrap { grid-column: 1 / -1; }
+ /* The list sizes to its videos (up to 240px) so the review panel appears sooner. */
+ .setup .queue-section { height: auto; min-height: 0; }
+ .setup .queue { flex: none; min-height: 56px; max-height: 240px; }
+}
+
+/* Light visibility: edges on inner panels, body ink on light-blue selections, and a gray switch track. */
+:root[data-theme=light] .review-overview { border-color: var(--color-border); }
+:root[data-theme=light] .view-controls button[aria-expanded=true],:root[data-theme=light] .result-top .overview-active,
+:root[data-theme=light] .chapter-jump.active,:root[data-theme=light] .player-options button[aria-pressed=true],
+:root[data-theme=light] .actions #batch-download-start,:root[data-theme=light] .notice { color: var(--color-on-selected); }
+/* 라이트 헤더 안에서만 스위치가 쓰는 공용 토큰(--color-control 등, header.css)을 스위치 전용 토큰으로 다시 잇는다(회색 트랙·흰 손잡이·회색 해). */
+:root[data-theme=light] .app-header { --color-control: var(--color-switch-track); --color-control-border: var(--color-switch-border); --color-control-hover: var(--color-switch-hover); --color-theme-thumb: var(--color-switch-thumb); --color-on-action: var(--color-switch-icon); }
+/* 라이트 테마 스위치: TDS 스위치처럼 회색 트랙 위 흰 손잡이(그림자로 띄움), 해 아이콘은 회색 */
+:root[data-theme=light] .theme-toggle .theme-thumb { box-shadow: 0 1px 3px rgb(1 10 37 / 24%); }
+/* 라이트 도움말 말풍선: TDS 툴팁(grey-900 면, 흰 글자, shadow-2) */
+:root[data-theme=light] .overview-close { box-shadow: inset 0 0 0 1px var(--color-chip-border); }
+/* Unavailable export rows read as muted text, not stacked gray tiles. */
+.download-menu button:disabled { background: transparent; }
+
+/* ─── TDS 컴포넌트 개편 (양 테마 공통 기하, 색은 토큰) ─── */
+/* 앱 바: 흰(다크 #141414) 상단 바와 1px 하단 경계로 작업 영역과 나눈다. */
+.app-header { border-bottom: 1px solid var(--color-header-line); }
+@media(min-width:761px) { .connection-status { background: var(--color-canvas); } }
+
+/* 모서리 사다리: 조작 12, 작은 조작 10, 카드 16~20, 칩·배지 999 */
+.setup select, .setup .drop-zone, .upload-choice-menu, .segment textarea, .review-media, #review-video { border-radius: var(--radius-control); }
+.setup .section-heading button, #subtitle-body .cue-jump, .chapter-jump, .transcript-chapter .chapter-jump,
+.download-menu button, .setup .processing-stage { border-radius: var(--radius-small); }
+.view-controls button, .overview-close { border-radius: var(--radius-pill); }
+.review-overview, .setup .queue, .download-menu { border-radius: 16px; } /* 메뉴·요약·목차·영상 목록 웰은 16px(토큰 없이 직접 값) */
+.setup .queue .queue-row, .setup .queue .queue-row.selected, .setup .queue .queue-row.selected:hover { border-radius: 12px; }
+.actions>button, .actions .download-wrap>button { border-radius: var(--radius-control); }
+dialog { border-radius: 20px; }
+#toast { border-radius: 14px; }
+@media(max-width:760px) { .panel { border-radius: 16px; } }
+
+/* 처리 단계: TDS progress-stepper. 노드(완료·진행 중·대기)와 연결선으로 순서를 보인다. */
+/* 가로 정렬: 노드(2~13px)와 선(7~8px)의 좌우 끝을 모두 정수 px로 두고 둘 다 7.5px를 중심으로 대칭시킨다.
+   반 픽셀 위치(예: left 6.5px)는 화면 배율마다 반올림 방향이 달라 선이 원 중심에서 비켜나므로 쓰지 않는다. */
+.setup .workflow-stages li { position: relative; padding-left: 20px; }
+.setup .workflow-stages li::before { content: ''; position: absolute; left: 2px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; box-sizing: border-box; border: 2px solid var(--color-step-idle); border-radius: 50%; background: var(--color-sidebar); }
+/* 연결선: 노드 아래 끝(50% + 5.5px)에서 시작해 다음 행 노드 위 끝까지(행 높이 + 행 간격 --stage-gap - 노드 11px). */
+.setup .workflow-stages li:not(:last-child)::after { content: ''; position: absolute; left: 7px; top: calc(50% + 5.5px); width: 1px; height: calc(100% + var(--stage-gap, 4px) - 11px); background: var(--color-step-idle); }
+.setup .workflow-stages li[data-state=done]::before { border-color: var(--color-sidebar-success); background: var(--color-sidebar-success); }
+.setup .workflow-stages li[data-state=done]:not(:last-child)::after { background: var(--color-sidebar-success); }
+.setup .workflow-stages li[data-state=active]::before { border-color: var(--color-stage-pulse); background: var(--color-stage-pulse); box-shadow: 0 0 0 3px var(--color-step-glow), 0 0 8px 2px var(--color-step-halo); }
+.setup .workflow-stages li[data-state=failed]::before, .setup .workflow-stages li[data-state=blocked]::before { border-color: var(--color-danger); background: var(--color-danger); }
+/* 진행 중 노드의 빛: 노드는 늘 또렷하게 두고, 둘레의 링(2→4px)과 번지는 빛(흐림 2→12px)이 1.5초마다 부드럽게 숨 쉰다.
+   밝기도 0.7↔1로 함께 오르내린다. 색은 테마별 --color-step-glow(링)·--color-step-halo(빛)라 흰 바탕·검은 바탕 모두에서 보인다.
+   box-shadow라 크기·위치는 바뀌지 않는다. 상태 글자 옆 점은 쓰지 않는다. */
+@keyframes stage-glow {
+  0%, 100% { opacity: .7; box-shadow: 0 0 0 2px var(--color-step-glow), 0 0 2px 0 var(--color-step-halo); }
+  50% { opacity: 1; box-shadow: 0 0 0 4px var(--color-step-glow), 0 0 12px 3px var(--color-step-halo); }
+}
+/* data-pulsing=true: progress-status.js가 진행 중 단계이면서 서버 응답이 최근(PULSE_FRESH_MS 안)일 때만 붙인다. 연결이 끊기면 빛이 멈춘다. */
+.setup .workflow-stages [data-pulsing=true]::before { animation: stage-glow 1.5s ease-in-out infinite; }
+/* 동작 줄이기(Windows '애니메이션 효과' 끔)에서도 이 빛은 끄지 않는다(사용자 결정, 2026-11-02): '지금 작업 중' 신호이고,
+   box-shadow라 노드의 크기·위치는 바뀌지 않는다. */
+
+/* 영상 상태: TDS badge(22px 높이 알약). 진행 중만 채운 파랑, 완료는 옅은 파랑, 대기는 회색. */
+.queue-row .status { padding: 3px 8px; border-radius: var(--radius-pill); line-height: 16px; font-weight: 600; }
+.setup .queue-row .status.completed { color: var(--color-sidebar-success); background: var(--color-badge-done-bg); }
+.setup .queue-row .status.processing { color: var(--color-badge-active-ink); background: var(--color-badge-active-bg); }
+.setup .queue-row .status.waiting { color: var(--color-badge-wait-ink); background: var(--color-badge-wait-bg); }
+.setup .queue-row.selected .status.completed, .setup .queue-row.selected .status.waiting { background: var(--color-surface); }
+
+/* 섹션 제목 옆 개수: TDS 개수 배지 */
+.queue-section .count { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-pill); color: var(--color-count-ink); background: var(--color-count-bg); font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; vertical-align: 2px; }
+
+/* ─── 하단 행 맞춤 (양 테마 공통) ─── */
+/* 사이드바 실행 영역과 검토 하단 바의 버튼은 모두 40px(TDS M)이고, 두 바 모두 위아래 12px이라
+   패널 아래 끝에서 같은 높이에 버튼 줄이 놓인다. */
+.actions>button, .actions .download-wrap>button { height: 40px; }
+.setup .settings-action { position: relative; padding-top: 12px; padding-bottom: 12px; }
+/* 시작 안내 문구는 어떤 경우에도 화면에 보이지 않는다(사용자 지시). 화면 낭독기용 글자로만 남긴다. */
+.setup #start-reason { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (min-width: 761px) { .result-bottom { padding-top: 12px; padding-bottom: 12px; } }
+
+/* (바로잡음: 기록 관리 항목은 목록 맨 아래가 아니라 맨 위의 '작업 기록 [편집]' 머리 줄 #manage-history다. 아래 펼침 목록 규칙 참고.) */
+/* 작업 기록 줄: 선택칸(맨 아래 '작업 기록 관리…' 항목 포함) 뒤에 새 작업(+) 36px 정사각 아이콘 버튼(모서리 10px)을 붙인다.
+   제목 줄에는 '작업 설정' 제목만 둔다. 줄 오른쪽 끝은 모델 칩·분할 선택칸과 같은 세로선이다. */
+.setup .batch-row select { flex: 1; min-width: 0; }
+.setup .batch-row .icon-button { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 10px; }
+.setup .batch-row .icon-button svg { width: 18px; height: 18px; stroke-width: 1.75; }
+/* 모델 안내는 필수 표시(빨간 *)로 오해되지 않게 회색 원 안의 '?' 도움말 아이콘으로 둔다. */
+/* 오른쪽 조작 열의 높이를 하나로: 기록·분할 선택칸과 모델 칩 모두 36px(낮은 화면 34px). */
+.setup .batch-row select, .setup .interval-controls select { height: 36px; }
+.setup .model-grid button { min-height: 36px; }
+@media(max-height:820px) and (min-width:761px) {
+ .setup .batch-row select, .setup .interval-controls select { height: 34px; min-height: 34px; }
+ /* 모델 칩은 고정 높이를 주지 않는다. 이름이 두 줄이 되면 34px 에 잘리므로 최소 높이만 맞춘다. */
+ .setup .model-grid button { height: auto; min-height: 34px; }
+ .setup .batch-row .icon-button { width: 34px; height: 34px; }
+}
+/* 위계 두 단계(TDS title-1 / 보조 라벨): 사이드바 섹션 제목(작업 설정·영상 목록·처리 현황)은 17px·700 본문색,
+   항목 이름(작업 기록·모델 선택·자막 분할 방식·생성 범위)은 13px·500 보조색으로 같다. */
+.setup .section-heading h2 { font-size: 17px; font-weight: 700; line-height: 24px; }
+.setup .batch-row .field-label, .setup .model-field legend, .setup .interval-field legend, .setup .stage-field legend { font-size: 13px; font-weight: 500; color: var(--color-label); }
+
+/* 펼침 목록(작업 기록·자막 분할 방식): 브라우저 기본 사각 목록 대신 TDS 메뉴 카드로 그린다(Chrome base-select).
+   카드는 12px 모서리·1px 헤어라인·메뉴 그림자, 항목은 36px 높이 8px 모서리 타일, 고른 항목은 옅은 파랑 면·본문색·오른쪽 체크다.
+   선택칸 자체의 크기·글꼴은 바꾸지 않는다. base-select를 모르는 브라우저는 기본 목록으로 보인다. */
+.setup select:not([multiple]), .setup select:not([multiple])::picker(select) { appearance: base-select; } /* Chrome 135 이상 사용자 정의 선택 목록. 모르는 브라우저는 이 줄을 무시한다 */
+.setup select::picker-icon { display: none; }
+/* 선택칸 글자는 button > selectedcontent 한 줄 상자에 넣어 세로 가운데에 두고, 길면 화살표 앞에서 말줄임한다.
+   공용 버튼 규칙(면·테두리·높이)을 받지 않도록 id로 지정해 모두 초기화한다. */
+.setup select:not([multiple]) { display: flex; align-items: center; }
+#batch-select > .select-trigger, #interval-select > .select-trigger { all: unset; display: block; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* 스크롤바 자리는 늘 비워 둔다(얇게). Chrome 이 펼친 직후 첫 배치에서 세로 스크롤바 폭(15px)을 너비에 넣었다가
+   약 0.25초 뒤 빼면서 목록 오른쪽이 줄어드는 현상이 있었다(Chrome 156 측정: 212→197px, 고정 후 207px 그대로). */
+.setup select::picker(select) { margin-block: 6px; padding: 6px; border: 1px solid var(--color-panel-border); border-radius: 12px; background: var(--color-menu-surface); color: var(--color-ink); box-shadow: var(--shadow-menu); scrollbar-gutter: stable; scrollbar-width: thin; }
+.setup select option { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; border-radius: 8px; font-size: 13px; line-height: 20px; }
+.setup select option:hover, .setup select option:focus-visible { background: var(--color-control-hover); outline: none; }
+.setup select option:checked { background: var(--color-selected); color: var(--color-ink); font-weight: 600; }
+.setup select option::checkmark { order: 1; margin-left: auto; color: var(--color-progress); }
+.setup select option:disabled { opacity: .4; }
+.setup select hr { margin: 4px 2px; border: 0; border-top: 1px solid var(--color-border); }
+/* 작업 기록 목록 맨 위: 왼쪽 '작업 기록' 머리, 오른쪽 [✎ 편집] 버튼. 줄 전체가 아니라 편집 버튼만 hover로 반응한다. */
+.setup #manage-history { justify-content: space-between; min-height: 36px; padding: 0 2px 0 10px; color: var(--color-label); font-size: 12px; font-weight: 600; }
+.setup #manage-history:hover, .setup #manage-history:focus-visible { background: transparent; }
+.setup #manage-history::checkmark { display: none; }
+.setup #manage-history .picker-edit { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px; border: 1px solid var(--color-view-border); border-radius: 8px; background: var(--color-view-surface); color: var(--color-ink); font-size: 12px; }
+.setup #manage-history .picker-edit svg { width: 14px; height: 14px; }
+.setup #manage-history:hover .picker-edit, .setup #manage-history:focus-visible .picker-edit { background: var(--color-control-hover); }
+/* 영상/폴더 선택 펼침: 테두리 상자 안의 맨 글자 대신 아이콘을 단 40px 회색 버튼 두 개(모서리 10px, 간격 8px). */
+.setup .upload-choice-menu { gap: 8px; padding: 0; border: 0; background: transparent; }
+.setup .upload-choice-menu button { height: 40px; gap: 6px; border: 1px solid var(--color-view-border); border-radius: 10px; background: var(--color-view-surface); color: var(--color-ink); font-weight: 600; }
+.setup .upload-choice-menu button:hover:not(:disabled) { background: var(--color-control-hover); border-color: var(--color-view-border); }
+.setup .upload-choice-menu button svg { width: 18px; height: 18px; }
+
+/* 사이드바 세 구역(작업 설정·영상 목록·처리 현황)은 같은 1px 구분선으로 나눈다.
+   처리 현황은 마지막 section이라 '.setup section:last-child { border: 0 }'에 윗선이 지워지므로 같은 구체성으로 되살린다. */
+.setup section.progress-section { border-top: 1px solid var(--color-divider); }
+/* 하단 실행 버튼(시작·일시중지·작업 중단) 아이콘은 TDS 아이콘 20px. 작업 중단의 빨간 네모가 작아 보이지 않게 한 쌍을 함께 키운다. */
+.setup .settings-action button svg { width: 20px; height: 20px; }
+/* 빈 화면 설명의 두 문장은 줄바꿈 문자로 나눈다(마침표 없이). */
+.empty-state p { white-space: pre-line; }
+/* 작업 중단 아이콘의 빨간 네모. CSP가 인라인 style을 막으므로 클래스로 칠한다(<use> 복제본에도 적용됨). */
+.stop-mark { fill: var(--color-stop-mark); stroke: none; }
+
+/* 처리 현황: 진행 막대·파형 없이 단계 목록만 여유 있게 보인다(13px·줄높이 20px·행 간격 10px).
+   단계가 늘어나면 처리 현황 칸 안에서만 세로로 스크롤한다. 낮은 화면은 행 간격 6px. */
+.setup .workflow-stages { gap: 10px; --stage-gap: 10px; margin: 12px 0 4px; }
+.setup .workflow-stages li, .setup .workflow-stages li small { font-size: 13px; line-height: 20px; }
+.setup .progress-section { max-height: 40vh; overflow-y: auto; }
+@media (max-height: 820px) and (min-width: 761px) {
+  .setup .workflow-stages { gap: 6px; --stage-gap: 6px; margin-block: 8px 2px; }
+  .setup .workflow-stages li { line-height: 20px; }
+}
+
+/* 검토 영역 플레이어: [영상] [도구 칸]. 도구 칸은 파형 카드 / 자막 선택 줄을 세로로 쌓는다.
+   파형 카드는 TDS 카드(1px 헤어라인·모서리 12px·안쪽 12px)이고 파형 높이는 112px이다(머리 줄을 없앤 높이만큼 키움, 2026-11-02).
+   카드 아래 줄: 왼쪽 상태(자막 생성 N%·재생 위치), 그 옆 안내·영상 상태 문구. 760px 이하는 한 칸으로 쌓는다. */
+/* 영상 칸은 영상 비율에 딱 맞춘다(사용자 지시 2026-11-11: 좌우 검은 여백 없이). 영상이 보이는 크기는 예전과 같다.
+   예전 칸은 폭 clamp(300px,36%,520px)·높이 --video-h에 영상을 contain으로 넣어서 영상은 min(칸 폭, 높이×비율) 폭으로 보였다.
+   이제 칸 폭을 바로 그 값으로 하고 높이는 aspect-ratio로 정하므로, 영상 크기는 그대로이고 칸만 영상에 붙는다.
+   --video-ratio는 video-review.js가 실제 영상(videoWidth/videoHeight)으로 정하고, 모르면(불러오기 전·음성 파일) 16:9다.
+   칸과 영상 비율이 반올림으로 1px 안팎 다를 때 검은 줄 대신 가장자리가 살짝 잘리도록 cover로 채운다(전체 화면은 원본 그대로).
+   dvh가 없는 브라우저(Chrome 107 이하)는 vh를 쓴다. 사용자 정의 속성은 뒤 선언이 늘 이기므로 @supports로 나눈다. */
+.player-content { --video-h: clamp(150px, 24vh, 220px); --video-ratio: 16 / 9; --video-w: calc(var(--video-h) * var(--video-ratio));
+  grid-template-columns: min(var(--video-w), clamp(300px, 36%, 520px)) minmax(0, 1fr); align-items: stretch; gap: 20px; }
+@supports (height: 1dvh) { .player-content { --video-h: clamp(150px, 24dvh, 220px); } }
+.review-media { align-self: start; width: min(100%, var(--video-w)); }
+#review-video { height: auto; aspect-ratio: var(--video-ratio); object-fit: cover; }
+.player-tools { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.review-wave-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 8px; }
+.player-tools #player-status { margin: 0; min-width: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.player-tools #player-status.error { color: var(--color-danger); }
+.review-wave-card { padding: 12px; border: 1px solid var(--color-panel-border); border-radius: 12px; background: var(--color-surface); }
+#review-waveform { min-height: 112px; }
+#review-waveform[data-mode=playback]:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; border-radius: 4px; }
+.review-wave-status { margin: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.review-wave-status:empty { display: none; }
+.player-tools .player-options { margin-top: 0; }
+@media (max-width: 760px) { .player-content { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+/* 단계 상태 글자(같은 13px): 진행 중이 가장 또렷하고(파랑·700), 완료는 파랑·500, 대기는 보조색·500으로 물러선다(TDS 강조 위계). */
+.setup .workflow-stages li small { font-weight: 500; color: var(--color-sidebar-muted); min-width: 44px; justify-content: flex-end; }
+.setup .workflow-stages li[data-state=done] small { color: var(--color-sidebar-success); }
+.setup .workflow-stages li[data-state=active] small { color: var(--color-sidebar-success); font-weight: 700; }
+
+/* 단계 소요 시간: TDS caption(12px·500)·보조색·tabular 숫자로 상태 글자 왼쪽에 둔다. 상태 칸 폭을 고정해 시간의 오른쪽 끝을 행마다 맞춘다. */
+.setup .workflow-stages li { align-items: baseline; }
+.setup .workflow-stages .stage-time { margin-left: auto; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--color-sidebar-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.setup .workflow-stages .stage-time:empty { display: none; }
+
+/* 곁 패널 칩(문제·CSV·JSON, 목차/요약은 아래에서 따로)은 펼침 화살표를 없애고 aria-pressed로 누름 상태를 보인다.
+   .json-view·.question-view·.result-table은 곁 패널 안에서 남는 높이를 채우는 세로 묶음이다. */
+/* 결과 JSON 보기: 보기 칩 줄 끝의 { } JSON 칩(누름 상태는 다른 보기 칩의 펼침 상태와 같은 색, 화살표 없음).
+   켜면 곁 패널에 선택 영상의 AI 분석 JSON을 고정폭 글꼴 카드로 보인다. */
+.view-controls #json-toggle::after, .view-controls #table-toggle::after, .view-controls #question-toggle::after { content: none; }
+.view-controls button[aria-pressed=true] { color: var(--color-primary-active); background: var(--color-tab-active); border-color: var(--color-view-active-border); }
+:root[data-theme=light] .view-controls button[aria-pressed=true] { color: var(--color-on-selected); }
+.json-view, .question-view, .result-table { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.json-status, .question-status, .result-table-status { margin: 0; font-size: 12px; line-height: 18px; color: var(--color-muted); }
+.json-code {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+  border: 1px solid var(--color-panel-border);
+  border-radius: 12px;
+  background: var(--color-surface-subtle);
+  color: var(--color-ink);
+  font-family: var(--font-code);
+  font-size: 12px;
+  line-height: 1.6;
+  tab-size: 2;
+  white-space: pre;
+}
+.json-code:empty { display: none; }
+/* 문제 보기(question-view.js, 디자인 근거는 저장소 루트 toss.md): 목차마다 제목 아래 상·중·하 문항 카드. 카드는 radius-xl(16)·1px 헤어라인의 평면이고,
+   질문은 15px·600, 보기는 body-2(15px/1.5)다. 강조색은 정답 보기 하나에만 쓴다(blue-50 면 + blue-500 번호·배지).
+   난이도·유형 배지는 TDS badge(22px·radius 6)의 무채색 변형이다. 그림자·그라데이션·좌측 색띠는 쓰지 않는다. */
+.question-view { gap: 12px; }
+.question-list { display: flex; flex-direction: column; gap: 24px; }
+.question-list:empty { display: none; }
+.question-chapter { display: flex; flex-direction: column; gap: 12px; }
+.question-chapter-head { display: flex; flex-direction: column; gap: 4px; }
+.question-chapter-time { font-size: 12px; font-weight: 500; line-height: 16px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.question-chapter-title { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.45; letter-spacing: -.01em; color: var(--color-ink); word-break: keep-all; }
+.question-empty { margin: 0; padding: 16px; border-radius: 16px; background: var(--color-surface-subtle); font-size: 13px; line-height: 1.5; color: var(--color-muted); }
+.question-card { display: flex; flex-direction: column; gap: 12px; padding: 20px; border: 1px solid var(--color-panel-border); border-radius: 16px; background: var(--color-surface); }
+.question-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.question-level, .question-kind, .question-review { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--color-surface-subtle); font-size: 12px; font-weight: 600; line-height: 1; color: var(--color-label); }
+.question-text { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.5; letter-spacing: -.005em; color: var(--color-ink); word-break: keep-all; }
+.question-number { margin-right: 6px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.question-choices { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.question-choice { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--color-surface-subtle); font-size: 15px; line-height: 1.5; color: var(--color-ink); }
+.question-choice-number {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-label);
+  font-variant-numeric: tabular-nums;
+}
+.question-choice-text { flex: 1; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.question-choice[data-answer=true] { background: var(--color-selected); }
+.question-choice[data-answer=true] .question-choice-number { background: var(--color-progress); border-color: var(--color-progress); color: #ffffff; } /* 정답 번호: blue-500 원에 흰 숫자(양 테마 같은 흰색) */
+.question-answer-badge { flex: none; align-self: center; font-size: 12px; font-weight: 600; line-height: 16px; color: var(--color-progress); }
+/* 근거 자막: 보기 아래 헤어라인으로 나눈 원문 글. 시각 라벨은 회색 숫자 정렬, 원문은 보기보다 작은 회색 글로 3줄까지만
+   보이고(길면 카드가 패널을 덮었다, 2026-11-17 사용자 보고) 라벨 오른쪽 '전체 보기' 글자 버튼으로 펼친다. */
+.question-evidence { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid var(--color-panel-border); }
+.question-evidence-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
+.question-evidence-label { font-size: 12px; font-weight: 600; line-height: 16px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.question-evidence-more { flex: none; height: 24px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; font-size: 12px; font-weight: 600; line-height: 16px; color: var(--color-progress); }
+.question-evidence-text { margin: 0; font-size: 13px; line-height: 1.6; color: var(--color-label); word-break: keep-all; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+/* '전체 보기'를 누르면 question-view.js가 data-open을 붙여 3줄 제한을 푼다. */
+.question-evidence[data-open] .question-evidence-text { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }
+/* 자동 검증에 걸린 문항: 배지와 사유 줄만 경고색으로 둔다(카드 자체는 그대로, 지우지 않고 사람이 본다). */
+.question-review { background: var(--color-warning-surface); border: 1px solid var(--color-warning-border); color: var(--color-warning-ink); }
+.question-review-note { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--color-warning-surface); font-size: 13px; line-height: 1.5; color: var(--color-warning-ink); word-break: keep-all; overflow-wrap: anywhere; }
+/* 결과 표 보기: 표 칩을 켜면 선택 영상의 결과 표를 보인다. 첫 행(영상 전체)은 면색으로 구분하고, 폭이 모자라면 칸 안에서 가로로 스크롤한다. */
+.result-table-scroll { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--color-panel-border); border-radius: 12px; }
+.result-table-scroll:empty { display: none; }
+.result-table-scroll table { width: 100%; min-width: 860px; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 12px; line-height: 1.5; color: var(--color-ink); }
+.result-table-scroll th, .result-table-scroll td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--color-panel-border); }
+/* 머리 줄은 스크롤해도 위에 붙는다. z-index 1은 아래로 지나가는 칸 글자 위에 머리 면을 두기 위한 최소값이다. */
+.result-table-scroll th { position: sticky; top: 0; z-index: 1; background: var(--color-surface-subtle); color: var(--color-muted); font-weight: 700; white-space: nowrap; }
+.result-table-scroll tbody tr:first-child td { background: var(--color-surface-subtle); }
+.result-table-scroll tbody tr:first-child td:nth-child(-n+4) { font-weight: 600; }   /* 전체 요약·태그까지 굵게 하면 긴 글이 읽기 어렵다 */
+.result-table-scroll tbody tr:last-child td { border-bottom: 0; }
+/* 번호·시작·끝은 줄을 바꾸지 않고, 제목·소제목·요약·태그가 남은 폭을 나눈다(고정 배치라 폭은 머리 칸이 정한다). */
+.result-table-scroll td:nth-child(-n+3) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* 열 폭(합 100%): 번호 5, 시작·끝 8씩, 제목 18, 소제목 19, 요약 32, 태그 10. 표 최소 폭 860px보다 좁으면 칸 안에서 가로 스크롤. */
+.result-table-scroll th:nth-child(1) { width: 5%; }
+.result-table-scroll th:nth-child(2), .result-table-scroll th:nth-child(3) { width: 8%; }
+.result-table-scroll th:nth-child(4) { width: 18%; }
+.result-table-scroll th:nth-child(5) { width: 19%; }
+.result-table-scroll th:nth-child(6) { width: 32%; }
+.result-table-scroll th:nth-child(7) { width: 10%; }
+/* 360px 이하에서는 보기 칩 네 개가 한 줄에 들지 않으므로 마지막 칩이 다음 줄로 내려간다. */
+/* (바로잡음: 지금 보기 칩은 영상 펼치기·목차/요약·문제·CSV·JSON 다섯 개다.) */
+@media (max-width: 360px) { .view-controls { flex-wrap: wrap; } }
+
+/* 자막 칸 + 곁 패널(2026-11-02): 목차/요약(위 전체 요약, 아래 목차)과 결과 표·결과 JSON은 자막 오른쪽 곁 패널에 하나만 보인다.
+   자막은 늘 보이고, 패널을 열고 닫아도 자막 스크롤 위치는 바뀌지 않는다. 아무 패널도 열지 않으면 곁 패널을 숨긴다.
+   목차/요약·JSON은 자막과 1:1로 나눈다(사용자 지시, 2026-11-04). 폭 50%가 패딩·경계까지 포함한 값이라 자막 칸과 정확히 반씩이다.
+   보기 칩: [영상] 다음에 간격을 두고 [목차/요약][CSV][JSON]이 곁 패널 선택 묶음이다(펼침 화살표 없음). */
+/* (보완: 지금 곁 패널 묶음은 [목차/요약][문제][CSV][JSON] 네 칩이고, data-side 값은 overview·questions·table·json이다.
+   문제 패널도 목차/요약·JSON처럼 자막과 반씩 나눈다.) */
+.review-main { flex: 1; display: flex; }
+.review-main > #subtitle-body { flex: 1; min-width: 0; }
+.review-side { flex: none; width: 50%; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-left: 1px solid var(--color-divider); }
+/* 표는 열이 7개라 곁 패널 폭에서는 요약 열이 밀려난다. 켜 있는 동안만 자막 칸 자리까지 쓴다(자막 스크롤 위치는 result-table.js 가 되돌린다). */
+/* 곁 패널 상태는 .review-main[data-side](analysis.js markSide)로 고른다. :has()는 Chrome 94에서 규칙째 무시된다. */
+.review-main[data-side=table] .review-side { flex: 1; width: auto; border-left: 0; }
+.review-main[data-side=table] > #subtitle-body { display: none; }
+/* 위 네 값이 아니면(아무 패널도 안 열림) 곁 패널을 숨겨 자막이 전체 폭을 쓴다. */
+.review-main:not([data-side=overview]):not([data-side=questions]):not([data-side=json]):not([data-side=table]) .review-side { display: none; }
+.review-side .review-overview { margin: 0; }
+.view-controls #overview-toggle::after { content: none; }
+.view-controls #player-toggle { margin-right: 8px; } /* 영상 펼치기와 곁 패널 묶음 사이 8px(칩 간격 4px의 두 배) */
+/* 1100px 이하는 자막과 곁 패널을 나란히 둘 폭이 없고, 펼친 영상 아래 남는 높이도 70~130px뿐이라 나누면 둘 다 읽기 어렵다.
+   그래서 패널을 열면 그 자리를 패널이 모두 쓰고(자막은 잠시 숨김), 닫으면 자막이 돌아온다. */
+@media (max-width: 1100px) {
+  .review-side { flex: 1; width: auto; border-left: 0; }
+  .review-main[data-side=overview] > #subtitle-body, .review-main[data-side=questions] > #subtitle-body, .review-main[data-side=json] > #subtitle-body { display: none; }
+}
+/* 높이가 아주 낮은 창(예 1024×480)에서도 자막·곁 패널 칸이 최소 120px은 남도록, 펼친 영상 칸이 줄어들고 그 안에서 스크롤한다. */
+.review-main { min-height: 120px; }
+.results > #review-player { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+/* 생성 범위 슬라이더(작업 설정, 자막 분할 방식 아래): 자막 생성 → 목차 구성 → 내용 요약 → 문제 생성 4단계.
+   TDS slider(grey-200 트랙·blue-500 채움·흰 원 손잡이)를 바탕으로, 사용자 지시(2026-11-11)에 따라 손잡이 이동에만 약한 탄성을 준다.
+   --stage-ratio(0~1)는 generation-controls.js가 정한다. 손잡이 중심은 트랙 양 끝에서 --stage-edge(트랙 높이의 절반)만큼 안쪽을 오간다.
+   :has()는 쓰지 않는다(Chrome 94 호환). 상태는 data-value(1~4)·data-dragging·aria-disabled로 고른다. */
+/* 트랙은 TDS grey-200(#e5e8eb, 다크 #333333)인 --color-control-hover다. 사이드바의 --color-border는 입력칸 대비용 #8b95a1이라 트랙에 쓰면 무겁다. */
+/* 행 배치는 모델 선택·자막 분할 방식과 같은 84px 이름 열 + 조작 열이다. 이름은 트랙(26px) 높이 가운데에 맞추고, 단계 이름은 트랙 아래에 둔다.
+   글자(13px·500·--color-label)는 아래 '.setup .batch-row .field-label, …' 규칙을 함께 쓴다. */
+.setup .stage-field { display: grid; grid-template-columns: 84px minmax(0,1fr); align-items: start; gap: 0 8px; min-width: 0; margin: 12px 0 0; padding: 0; border: 0; }
+.setup .stage-field legend { float: left; margin: 0; padding: 0; line-height: 26px; }
+/* 그림(트랙·채움·단계 점·손잡이)은 트랙 안 SVG 하나에 그린다(2026-11-11, 사용자 지시 '어떤 환경·창 크기에서도 손잡이가 바 가운데').
+   HTML 상자는 Chrome이 상자마다 장치 픽셀 격자에 맞춰 그려서, 트랙 폭이 소수점일 때 가운데 단계 손잡이가 트랙과 따로 반올림되어
+   0.5~1 장치 픽셀 어긋났다(1280px·150%·200% 배율에서 측정). SVG 도형은 한 좌표계에서 격자 맞춤 없이 그려지므로 서로의 위치가 정확하다.
+   위치는 모두 --stage-edge(트랙 높이의 절반)에서 나온다: 트랙 높이 2×edge, 손잡이 반지름 edge-3px, 손잡이 중심 cx = edge + ratio × (폭 - 2×edge).
+   채움은 트랙 전체에 걸친 파란 그라데이션(왼쪽 TDS blue-400 #64A8FF → 가운데 blue-500 → 오른쪽 주요 버튼 blue-600 --color-action)이고
+   TDS의 pressed 그라데이션처럼 같은 계열 안에서 오른쪽으로 진해진다. 그라데이션은 SVG 폭 기준(userSpaceOnUse)이라 단계마다 늘거나 줄지 않고,
+   채움 사각형은 손잡이 중심 + edge 까지만 그린다(끝 둥근 모서리가 손잡이와 같은 중심). 탄성으로 넘치는 부분은 트랙 모양 clipPath로 자른다. */
+.stage-slider { --stage-ratio: 1; --stage-edge: 13px; --stage-spring: cubic-bezier(.34, 1.36, .64, 1); --stage-move: 360ms var(--stage-spring); position: relative; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.setup .stage-slider:focus-visible { outline: none; }
+/* 포커스 링은 키보드 포커스에만 그린다. 마우스로 누르면 JS가 script focus()를 하고 data-pointer-focus를 붙인다.
+   Chrome은 script focus에도 직전 입력 이력에 따라 :focus-visible을 켜므로, 이 표시가 없으면 다크 테마에서 흰 링(--color-focus #f1f1f1)이 잠깐 보인다. */
+.setup .stage-slider:focus-visible:not([data-pointer-focus]) .stage-slider-track { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.stage-slider-track { position: relative; display: block; height: calc(var(--stage-edge) * 2); border-radius: 999px; }
+/* 앱 전역 'svg { fill: none; stroke: currentColor; stroke-width: 1.6 }'(아이콘용)을 끊는다. 끊지 않으면 트랙·점에 1.6px 테두리가 생긴다. */
+.stage-slider-art { display: block; width: 100%; height: 100%; overflow: visible; stroke: none; }
+.stage-slider-shape { width: 100%; height: 100%; rx: var(--stage-edge); }
+.stage-slider-rail { fill: var(--color-control-hover); }
+.stage-slider-stop:nth-child(1) { stop-color: #64a8ff; } /* TDS blue-400. 토큰이 없어 직접 값이다(양 테마 공통) */
+.stage-slider-stop:nth-child(2), .stage-slider-stop:nth-child(3) { stop-color: var(--color-progress); }
+.stage-slider-stop:nth-child(4) { stop-color: var(--color-action); }
+.stage-slider-fill { width: calc(var(--stage-edge) * 2 + var(--stage-ratio) * (100% - var(--stage-edge) * 2)); height: 100%; rx: var(--stage-edge); fill: url(#stage-slider-gradient); transition: width var(--stage-move), filter 200ms var(--ease-interface); }
+.stage-slider-dot { cy: 50%; r: 2px; fill: var(--color-sidebar-muted); opacity: .45; transition: fill 200ms var(--ease-interface), opacity 200ms var(--ease-interface); }
+/* 단계 점 네 개는 손잡이 중심이 오가는 구간(edge ~ 폭-edge)을 3등분한 자리(0, 1/3, 2/3, 1)에 놓인다. */
+.stage-slider-dot[data-stage="1"] { cx: var(--stage-edge); }
+.stage-slider-dot[data-stage="2"] { cx: calc(var(--stage-edge) + (100% - var(--stage-edge) * 2) / 3); }
+.stage-slider-dot[data-stage="3"] { cx: calc(var(--stage-edge) + (100% - var(--stage-edge) * 2) * 2 / 3); }
+.stage-slider-dot[data-stage="4"] { cx: calc(100% - var(--stage-edge)); }
+/* 파란 채움 안에 든 단계 점은 흰색으로 바꾼다. */
+.stage-slider[data-value="2"] .stage-slider-dot:is([data-stage="1"], [data-stage="2"]), .stage-slider[data-value="3"] .stage-slider-dot:not([data-stage="4"]), .stage-slider[data-value="4"] .stage-slider-dot { fill: #ffffff; opacity: .75; }
+/* 손잡이: 흰 원(트랙 안쪽 3px 여백)과 그림자. 확대는 원 중심 기준(fill-box)이라 커져도 중심이 그대로다.
+   끄는 중의 파란 고리는 바깥쪽 절반만 보이는 테두리(paint-order: stroke)로 그린다. */
+.stage-slider-thumb {
+  cx: calc(var(--stage-edge) + var(--stage-ratio) * (100% - var(--stage-edge) * 2));
+  cy: 50%;
+  r: calc(var(--stage-edge) - 3px);
+  fill: #ffffff;
+  stroke: rgb(49 130 246 / 22%);
+  stroke-width: 0;
+  paint-order: stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 1px 1.5px rgb(1 10 37 / 18%)) drop-shadow(0 1px .5px rgb(1 10 37 / 8%));
+  transition: cx var(--stage-move), transform 220ms var(--stage-spring), filter 200ms var(--ease-interface), stroke-width 200ms var(--ease-interface);
+}
+/* 이름 열은 1:2:2:1 이라 가운데 두 열의 중심이 단계 점(1/3·2/3)과 맞는다. 양 끝 이름은 트랙 끝에 붙인다. */
+.stage-slider-labels { display: grid; grid-template-columns: 1fr 2fr 2fr 1fr; white-space: nowrap; margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px; line-height: 16px; color: var(--color-sidebar-muted); }
+.stage-slider-labels li { transition: color 200ms var(--ease-interface), transform 260ms var(--stage-spring); }
+.stage-slider-labels li:nth-child(2), .stage-slider-labels li:nth-child(3) { text-align: center; }
+.stage-slider-labels li:nth-child(4) { text-align: right; }
+/* 고른 단계까지 포함되는 단계 이름은 진하게, 고른 단계 이름은 파랗게 살짝 떠오른다. */
+.stage-slider[data-value="2"] .stage-slider-labels li:nth-child(-n+2), .stage-slider[data-value="3"] .stage-slider-labels li:nth-child(-n+3), .stage-slider[data-value="4"] .stage-slider-labels li { color: var(--color-sidebar-ink); }
+.stage-slider[data-value="1"] .stage-slider-labels li:nth-child(1),
+.stage-slider[data-value="2"] .stage-slider-labels li:nth-child(2),
+.stage-slider[data-value="3"] .stage-slider-labels li:nth-child(3),
+.stage-slider[data-value="4"] .stage-slider-labels li:nth-child(4) {
+  color: var(--color-progress);
+  font-weight: var(--weight-semibold);
+  transform: translateY(-1px);
+}
+/* 마우스를 올리면 손잡이가 커지고 그림자가 깊어지며 채움이 한 톤 진해진다. 끄는 중에는 더 커지고 파란 고리가 생긴다. */
+.stage-slider:not([aria-disabled="true"]):hover .stage-slider-thumb { transform: scale(1.12); filter: drop-shadow(0 3px 5px rgb(1 10 37 / 22%)) drop-shadow(0 1px 1px rgb(1 10 37 / 10%)); }
+.stage-slider:not([aria-disabled="true"]):hover .stage-slider-fill { filter: brightness(.92); }
+.stage-slider[data-dragging="true"] { cursor: grabbing; }
+.stage-slider:not([aria-disabled="true"])[data-dragging="true"] .stage-slider-thumb {
+  transform: scale(1.2);
+  stroke-width: 10px;
+  filter: drop-shadow(0 6px 8px rgb(1 10 37 / 26%));
+  transition: transform 220ms var(--stage-spring), filter 200ms var(--ease-interface), stroke-width 200ms var(--ease-interface);
+}
+.stage-slider[data-dragging="true"] .stage-slider-fill { transition: filter 200ms var(--ease-interface); }
+/* 작업을 시작한 뒤에는 고른 범위가 보이도록 파란 채움을 흐리게만 하고 잠근다(사이드바의 비활성 글자색은 #4e5968이라 채움에 쓰면 너무 무겁다). */
+.stage-slider[aria-disabled="true"] { cursor: not-allowed; }
+.stage-slider[aria-disabled="true"] .stage-slider-fill { opacity: .5; }
+.stage-slider[aria-disabled="true"] .stage-slider-thumb { filter: drop-shadow(0 1px 1px rgb(1 10 37 / 12%)); }
+.stage-slider[aria-disabled="true"] .stage-slider-labels li { color: var(--color-sidebar-muted); }
+@media (max-height: 820px) and (min-width: 761px) {
+  .setup .stage-field { margin-top: 8px; }
+}
+/* 자막만 생성하는 묶음에서는 숨긴 단계 줄 앞, 마지막으로 보이는 줄의 연결선을 지운다. */
+.setup .workflow-stages li[data-last-visible]::after { display: none; }
