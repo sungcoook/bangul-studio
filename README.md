@@ -29,7 +29,7 @@ Python은 따로 설치하지 않아도 됩니다. NVIDIA GPU가 있으면 GPU�
    git clone https://github.com/sungcoook/bangul-studio.git
    ```
 
-2. `bangul-studio` 폴더에서 **`방울자막 실행.bat`** 을 두 번 누릅니다.
+2. `bangul-studio` 폴더에서 **`방울자막 실행.bat`** 을 실행합니다.
 
 처음 한 번은 필요한 프로그램과 AI 모델을 자동으로 내려받습니다. 인터넷 속도에 따라 20분 넘게 걸릴 수 있으며, 준비가 끝나면 Chrome에서 방울스튜디오가 열립니다.
 
