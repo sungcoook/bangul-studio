@@ -3,7 +3,7 @@
 앱이 무엇을 준비하고, 어떻게 켜지고, 영상을 어떤 순서로 처리하는지와 폴더·파일·라이브러리의 역할을 한곳에 모은 문서다. 설치 방법만 필요하면 [README](../README.md)를 본다.
 
 - 사양과 판단 근거의 기준은 [ENGINEERING](ENGINEERING.md)이다. 이 문서와 다르면 ENGINEERING을 따른다.
-- 화면별 사용법은 [README_WINDOWS](../bangul-subtitle-windows/README_WINDOWS.md), 코드를 처음 읽는 순서는 [GUIDEBOOK](../GUIDEBOOK.md)에 있다.
+- 화면 사용법은 [사용 설명서](../bangul-subtitle-windows/README_WINDOWS.md)에 있다.
 
 ## 첫 실행 때 준비하는 것
 
@@ -25,7 +25,15 @@
 - `run_windows.py`(실행기)가 8000~8020 중 빈 포트로 서버를 띄우고 전용 프로필 Chrome 창을 연다. 이미 떠 있는 방울자막 서버가 있으면 그 화면을 연다.
 - 서버를 켠 채 `git pull`했다면 다시 실행한다. 처리 중이 아니면 예전 서버를 끄고 새 코드로 다시 띄운다(코드 지문 `code_version`으로 판단).
 - 종료: 검은 창에서 `Ctrl+C`, 또는 화면 오른쪽 위 **서버 종료** 버튼.
-- 로그: `.state/launcher.log`(실행기·Chrome), `.state/server.log`(서버), `.state/summary-errors.jsonl`(요약 기술 오류 진단).
+- 로그: `.state/launcher.log`(실행기·Chrome), `.state/server.log`(서버), `.state/summary-errors.jsonl`(요약 기술 오류 진단, 자막 전문은 남기지 않음, 최대 4MiB와 이전 3개 보관).
+
+### 데이터와 수동 준비
+
+- 올린 영상, 결과, 작업 DB는 `workspace/`에 저장한다. 용어 사전은 `workspace/dictionaries/korean_terms.csv`이며, 없을 때만 새로 만들고 있는 파일은 덮어쓰지 않는다.
+- 음성 모델을 하나만 받으려면 `.venv\Scripts\python.exe -B download_models.py --only turbo`(또는 `cohere`), FFmpeg만 받으려면 `prepare_ffmpeg.py`를 실행한다.
+- 영상 목록의 `처리완료(00분 00초)`는 마지막 시작 또는 재개부터 완료까지의 시간이다. 일시중지 전 시간은 더하지 않는다.
+- 파형은 서버가 8kHz로 읽어 피크만 보내고, 화면은 피크를 16개까지 캐시한다. 3시간을 넘거나 오디오를 읽지 못하면 기본 진행률 막대를 쓴다.
+- 시작할 때 나오는 방울이 그림은 `bangwooli-banner.txt`다.
 
 ## 주요 환경 변수
 
@@ -39,7 +47,7 @@
 ## 주요 사용 흐름
 
 1. **등록:** `+`(새 작업)로 영상(MP4·MOV·MKV·AVI·WEBM·WMV), 음성(MP3·M4A·WAV·FLAC·OGG), 자막(SRT·SMI·VTT) 파일이나 폴더를 올린다. 폴더는 여러 영상을 한 번에 등록하는 묶음일 뿐이며, 결과는 영상 한 개 단위로 만든다.
-2. **설정:** 음성 인식 모델(Cohere Transcribe·OpenAI Whisper, 기본 Cohere Transcribe), 자막 분할 방식, **생성 범위**(자막 생성 · 목차 구성 · 내용 요약 · 문제 생성, 기본 내용 요약)를 고른다.
+2. **설정:** 음성 인식 모델(Cohere Transcribe·OpenAI Whisper, 기본 Cohere Transcribe), 자막 분할 방식, **생성 범위**(자막 생성 · 목차 구성 · 내용 요약 · 문제 생성, 기본 문제 생성)를 고른다.
 3. **처리:** **시작**을 누르면 영상마다 음성 인식 → 목차 → 전체 요약 → (문제 생성)을 끝낸 뒤 다음 영상으로 넘어간다. 처리 현황에 단계별 진행과 파형이 보인다. 일시중지·재시작·실패 재시도가 된다.
 4. **검토·편집:** 자막을 고치고(찾아 바꾸기, 구간 다시 인식, 자막 자동 정리, 용어 사전 검토) 저장한다. `목차/요약` 패널에서 목차를 누르면 그 시점으로 이동하고, 수정 모드에서 목차 제목·요약을 직접 고친다. 자막 구성이 바뀌면 목차·요약이 '갱신 필요'로 표시된다.
 5. **내려받기:** 자막 TXT·SRT·VTT·SMI, 자막 입힌 MP4, 목차 TXT·VTT·JSON(km101)·CSV, 묶음 전체 ZIP.
@@ -94,10 +102,7 @@ flowchart TD
 | `방울자막 실행.bat` | 저장소 루트의 실행 진입점. `bangul-subtitle-windows/start_windows.bat`을 부른다 |
 | `bangul-subtitle-windows/` | 공식 앱 폴더(아래 표) |
 | `docs/` | 설계·검증 문서. 기준은 `ENGINEERING.md` |
-| `DESIGN.md`, `PRODUCT.md` | 화면 디자인 기준, 제품 설명 |
-| `README.md`, `GUIDEBOOK.md` | 설치 안내, 코드를 처음 읽는 순서 |
-| `AGENTS.md` | 작업·문서 규칙 |
-| `BUG_NOTES.md` | 코드 주석 작업 중 발견한 의심 버그 기록(고치지 않은 목록) |
+| `README.md` | 설치 안내 |
 
 ### 앱 폴더 (`bangul-subtitle-windows/`) 최상위 파일
 

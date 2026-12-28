@@ -53,11 +53,10 @@ git pull
 
 ## 문서
 
-- [사용 안내](bangul-subtitle-windows/README_WINDOWS.md): 올릴 수 있는 파일, 화면 기능, 모델 선택
+- [사용 설명서](bangul-subtitle-windows/README_WINDOWS.md): 영상 올리기, 자막 고치기, 다운로드
 - [구조와 동작](docs/ARCHITECTURE.md): 처리 순서, 폴더와 파일 역할, 사용 라이브러리
 - [설계와 검증](docs/ENGINEERING.md): 요구사항, 판단 근거, 검증 결과
 - [모델](docs/MODELS.md): 사용하는 AI 모델 목록
-- [코드 읽기 안내](GUIDEBOOK.md): 코드를 처음 볼 때 읽는 순서
 
 ## 라이선스
 

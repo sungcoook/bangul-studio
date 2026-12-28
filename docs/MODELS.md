@@ -40,4 +40,4 @@
 - 삭제한 음성 인식 모델(qwen3-asr·komix·large-v3)로 만든 작업은 저장된 자막을 읽을 수 있지만 새 요청·Worker 로딩에는 Cohere Transcribe(`cohere`)·OpenAI Whisper(`turbo`)만 허용한다. Whisper Small·Medium 작업도 같다.
 - 가중치·캐시·사용자 DB를 삭제하거나 다른 모델로 대체하지 않는다. 과거 모델의 배치·검증 당시 기록은 원문 보존(이전 저장소)을 따르며, 그 결과를 현재 지원 모델이나 현재 재검증 결과로 간주하지 않는다.
 
-현재 검증과 한계는 [ENGINEERING](ENGINEERING.md), 설치 절차는 [Windows 안내](../bangul-subtitle-windows/README_WINDOWS.md)를 따른다.
+현재 검증과 한계는 [ENGINEERING](ENGINEERING.md), 설치 방법은 [README](../README.md)를 따른다.

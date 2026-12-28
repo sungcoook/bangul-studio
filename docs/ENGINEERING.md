@@ -32,6 +32,9 @@
   - 뺀 것: 도커 이미지 파일, Linux 실행 파일(`start_linux.sh`)과 Rocky 배포 안내, 문제 생성 LoRA 실험(`finetuning/`), 과거 설계·감사 기록(`docs/history/`), 리팩토링 점검 메모(`refactor/`), 속도·모델 조사 문서.
   - 본문에서 "이전 저장소"라고 적은 문서·폴더가 그것이며 여기에는 없다.
   - 2026-12-21보다 앞선 날짜의 관측·검증은 이전 저장소에서 한 것이다. 그 기록의 "이 PC"는 개발 PC다.
+- **내부 작업 문서 정리(2026-12-28, 사용자 결정):** 저장소를 받는 사용자에게 필요 없는 문서를 지웠다. 본문과 코드 주석에 이름이 남은 아래 문서는 이전 저장소와 이 저장소의 Git 기록에서 볼 수 있다.
+  - `AGENTS.md`, `BUG_NOTES.md`, `DESIGN.md`, `GUIDEBOOK.md`, `PRODUCT.md`
+  - `docs/`의 `BANGUL_CODE_READING_GUIDE`, `BANGUL_AFTER_SUBTITLE_READING_GUIDE`, `MULTI_USER_READINESS`, `QUESTION_GENERATION_DESIGN`, `SEGMENTATION_REPAIR_20261026`, `UI_THEME_TOKENS_20261029`, `WHITE_BOX_TEST_PLAN`, `WORKFLOW_STATUS_20261029`
 - **작업 방식:** 검증한 변경은 `main`에 직접 커밋하고 푸시한다. 큰 실험만 별도 브랜치에서 진행한다.
 - **Git에서 제외하는 것** (루트 `.gitignore`):
   - 런타임 상태와 사용자 데이터: `.venv`, `.state`, `workspace`, `mylab`
@@ -50,7 +53,7 @@
 | R-05 | 각 목차에 구체적이고 간단한 제목을 붙인다. | 구현 |
 | R-06 | 결과 단위는 영상 한 개다. 폴더는 여러 영상을 등록·실행하는 묶음일 뿐이며, 폴더 단위의 통합 요약·목차·제목은 만들지 않는다. | 설계에 적용 |
 | R-07 | 사용자가 저장한 자막 수정본과, 그 수정본을 기준으로 만든 파생 결과의 버전을 구별한다. | 구현. 목차·요약은 만들 때의 자막 구성(줄 ID·시각·빈 줄)과 지금 자막을 비교해, 구성이 다를 때만 갱신 필요를 표시한다. 문구만 고친 저장은 결과를 그대로 두고, 사용자가 목차·요약을 직접 고친다(2026-11-03, 사용자 결정, 7.1 '수정과 신선도') |
-| R-08 | 변경할 때마다 이 문서의 현재 설명·판단·검증 상태를 함께 고친다. | 작업 규칙(AGENTS.md) |
+| R-08 | 변경할 때마다 이 문서의 현재 설명·판단·검증 상태를 함께 고친다. | 작업 규칙 |
 | R-09 | 검토 화면 상단의 `목차/요약` 버튼으로 전체 요약과 목차(목차별 요약 포함)를 함께 열고, 목차를 누르면 그 시작 시점으로 이동한다. | 구현 |
 | R-10 | 요약과 목차를 개별 다운로드와 일괄 다운로드로 받을 수 있게 한다. | 목차 TXT·JSON·VTT·ZIP은 구현. 전체 요약 파일 출력은 후속 작업 |
 | R-11 | 영상 플레이어는 영상을 고르면(업로드 직후 포함) 펼친 상태로 시작한다. 접기·펼치기 버튼으로 접고 열며, 접혀 있을 때 시간 버튼을 누르면 펼쳐서 이동한다(2026-11-01 변경, 이전: 처음에 접힘). | 구현 |
@@ -185,9 +188,9 @@
   - 핵심 로직(classic `defer` 스크립트, 전역 공유): `app.js`(전역 state·API 도구·SSE·초기화), `queue-view.js`(처리 현황 목록), `generation-controls.js`(모델·분할 설정과 버튼 상태), `upload.js`(업로드·끌어다 놓기), `transcript.js`(자막 목록·편집·저장·비교), `live-typing.js`(처리 중 실시간 인식 미리보기), `downloads.js`(자막·MP4 다운로드, 마지막에 `init()` 호출)
   - 화면 단위: `segment-editor.js`, `video-review.js`, `analysis.js`, `whole-summary.js`, `history.js`, `batch-download.js`, `korean-review.js`, `dictionary-learning.js`, `file-waveforms.js`, `progress-status.js`, `server-control.js`, `theme.js`, `quality-analysis.js`, `subtitle-input-size.js`, `json-view.js`(결과 JSON 보기), `result-table.js`(결과 표 보기), `question-view.js`(목차별 문제 보기)
 - 외부 라이브러리는 로컬에 번들한다. WaveSurfer 7.12.12는 SHA512 integrity와 라이선스를 함께 보관한다. Pretendard 글꼴도 로컬에 둔다. CDN은 쓰지 않는다.
-- 그림은 `frontend/images/`에 두고 `/assets/images/`로 낸다. 정적 파일 MIME은 OS 등록과 무관하게 `main.py` `STATIC_MIME_TYPES`가 정한다(`.css`·`.js`·`.woff2`·`.png`·`.svg`·`.webp`). 처리 중 빈 화면 방울이는 `transcript.js` `emptyStateMascot`이 `<picture>`로 그린다: 타이핑 애니메이션 `bangwooli-typing.webp`이고 동작 줄이기 설정에서도 같다(2026-11-11, 사용자 결정). WebP를 못 읽으면 `error` 수신기(`{once: true}`)가 정지 PNG `bangwooli-typing-still.png`로 한 번만 바꾼다. 그림 URL은 `appURL()`을 거쳐 프록시 접두사를 따르고, 파일이 바뀌면 SHA-256 앞 12자리를 `?v=`로 붙인다. 화면 기준은 [DESIGN](../DESIGN.md)의 '빈 화면 방울이'다.
-- 디자인 기준은 [DESIGN.md](../DESIGN.md)와 [토큰](UI_THEME_TOKENS_20261029.json)이다.
-  - 라이트(2026-10-31, 토스 디자인 시스템 TDS 팔레트): 바탕 grey-100 `#F2F4F6`, 흰 카드(그림자 없음, 8% 헤어라인), 글자 grey-900·grey-700·fg-tertiary, 선택 면 blue-50 `#E8F3FF`, 주요 버튼 blue-600 `#1065CC`, 초점·선택 테두리·진행 blue-500 `#3182F6`. 자간은 TDS 타입 램프(양 테마 공통). 상세는 [DESIGN](../DESIGN.md) 2절
+- 그림은 `frontend/images/`에 두고 `/assets/images/`로 낸다. 정적 파일 MIME은 OS 등록과 무관하게 `main.py` `STATIC_MIME_TYPES`가 정한다(`.css`·`.js`·`.woff2`·`.png`·`.svg`·`.webp`). 처리 중 빈 화면 방울이는 `transcript.js` `emptyStateMascot`이 `<picture>`로 그린다: 타이핑 애니메이션 `bangwooli-typing.webp`이고 동작 줄이기 설정에서도 같다(2026-11-11, 사용자 결정). WebP를 못 읽으면 `error` 수신기(`{once: true}`)가 정지 PNG `bangwooli-typing-still.png`로 한 번만 바꾼다. 그림 URL은 `appURL()`을 거쳐 프록시 접두사를 따르고, 파일이 바뀌면 SHA-256 앞 12자리를 `?v=`로 붙인다. 화면 기준은 DESIGN(이전 저장소)의 '빈 화면 방울이'다.
+- 디자인 기준은 DESIGN.md(이전 저장소)와 토큰(이전 저장소)이다.
+  - 라이트(2026-10-31, 토스 디자인 시스템 TDS 팔레트): 바탕 grey-100 `#F2F4F6`, 흰 카드(그림자 없음, 8% 헤어라인), 글자 grey-900·grey-700·fg-tertiary, 선택 면 blue-50 `#E8F3FF`, 주요 버튼 blue-600 `#1065CC`, 초점·선택 테두리·진행 blue-500 `#3182F6`. 자간은 TDS 타입 램프(양 테마 공통). 상세는 DESIGN(이전 저장소) 2절
   - 구성(양 테마 공통, 2026-10-31): TDS 앱 바(흰 상단 바·하단 경계), 처리 단계 progress-stepper(노드·연결선), 영상 상태 배지·개수 배지, 모서리 사다리(카드 20·조작 12·작은 조작 10·칩 999). 다크 파형 진행색은 `#3485FA`
   - 선택상자는 양 테마 공통의 안쪽 선 화살표를 쓴다. 라이트 색 변경은 다크 색과 기하를 바꾸지 않으며, 같은 페이지 테마 전환 시 약 1,800개 요소의 위치·크기·글꼴 차이 0건(1440·1024·375px)으로 확인했다.
   - 다크: 바탕 `#0F0F0F`, 헤더 `#141414`, 패널 `#202020`, 경계 `#363636`
@@ -299,7 +302,7 @@
 - 목차·요약의 일반 실패는 원문을 보존하고 다음 영상으로 넘어간다.
 - 로컬 모델이 없어 요청이 pending이면 현재 영상에서 기다린다(5초 간격으로 재확인). 재확인할 때 남은 목차·요약 요청 행(pending·queued·running)이 없는 앞 영상은 다시 검사하지 않는다(`Worker._derived_done`, 2026-11-03). 다시 요청한 영상은 요청 행이 생겨 그대로 이어서 처리된다.
 - 요청 뒤 설정이 바뀌어(CONFIG_CHANGED, 업데이트 뒤 재시작 등) 막힌 목차·요약 요청은 기다리지 않고 다음 영상으로 넘어간다(2026-11-01). 사용자가 다시 요청해야 풀리는 상태라, 기다리면 묶음이 영원히 '실행 중'이고 다른 시작·재시도도 409였다.
-- 세부 규칙: [WORKFLOW_STATUS](WORKFLOW_STATUS_20261029.md)
+- 세부 규칙: WORKFLOW_STATUS(이전 저장소)
 
 ### 5.2 음성 인식 (구현)
 - **두 엔진 (2026-12-09, 사용자 확정):** 화면 왼쪽 **Cohere Transcribe**(`cohere`, 기본, 버튼 `Transcribe`)와 오른쪽 **OpenAI Whisper**(`turbo`, 버튼 `Whisper`) 중 고른다. `/api/config`의 모델 `label`과 지원하지 않는 모델 오류 문구도 버튼 이름을 쓴다. 엔진은 작업에 저장된 모델 id로 고른다(`checkpoints.checkpoint_manager`, `worker.load_model`). 두 엔진 모두 같은 원본 결과 형식(`{start, end, text, words}`)을 내므로 저장·세 분할 방식·편집·실시간 미리보기는 같은 경로다.
@@ -369,7 +372,7 @@
 - **audit:** v2 JSON audit에 원본 해시, 정책, 변환 span, 거부 이유를 저장한다. audit 저장이 실패하면 변환을 채택하지 않는다.
 - **시간 분할:** 길이 0인 단어(시점만 있는 단어)나 1ms 이내 겹침 단어로 새 구간을 열지 않는다. 길이 0 자막이 생겨 영상 전체 생성이 실패하던 결함을 2026-10-31에 고쳤다.
 - **기존 결과 복구:** 자막 수정 → 자막 자동 정리 → 확인하고 초안에 적용 → 변경 저장. 결과는 새 revision으로 저장되며 실행 취소를 지원한다.
-- **상세:** [SEGMENTATION_REPAIR](SEGMENTATION_REPAIR_20261026.md)
+- **상세:** SEGMENTATION_REPAIR(이전 저장소)
 
 ### 5.4 구간 다시 인식 (구현)
 - **대상:** 저장된 30초 이하의 자막 구간.
@@ -952,12 +955,12 @@ LLM 호출은 모두 `LlamaTextModel.generate`(JSON 스키마 제약)이며 요�
   - CDP: 분석 81, 파형 56(3회 연속), 검토·재구성, 다크 테마 4종 통과. JavaScript 예외 0
   - 실제 모델 스모크(`tests/run_analysis_smoke.py`, Harrier + Qwen3.5-4B): 목차 1개 생성, 28초
   - 격리 workspace에서 서버 시작과 `/api/config`·화면·분리된 JS 응답 확인
-  - 상세: [WHITE_BOX_TEST_PLAN](WHITE_BOX_TEST_PLAN.md), REFACTORING(이전 저장소)
+  - 상세: WHITE_BOX_TEST_PLAN(이전 저장소), REFACTORING(이전 저장소)
 - **커버리지 (관측):**
   - 백엔드 분기 포함 79%(리팩토링 전 측정. 합친 뒤 다시 재지 않음)
   - 화면 JS(2026-10-31, V8 block coverage): 함수 551개 중 542개 실행, 최상위 미실행 블록 268→77개. 남은 것은 늦은 응답 무시 등 방어 분기다. 신규 `tests/whitebox-frontend.spec.cjs`(설정 `whitebox-frontend.playwright.config.cjs`, 양 테마 46건)
   - 모든 독립 경로를 검사한 것은 아니며, 남은 범위는 검사 기록 문서에 있다.
-- **이전 기록:** 브라우저 화면·버튼 검사 범위와 수치는 [WHITE_BOX_TEST_PLAN](WHITE_BOX_TEST_PLAN.md)과 위 디자인 보고서에 있다.
+- **이전 기록:** 브라우저 화면·버튼 검사 범위와 수치는 WHITE_BOX_TEST_PLAN(이전 저장소)과 위 디자인 보고서에 있다.
 
 ### 8.3 알려진 결함
 - 2026-11-09 수정: 음성 인식 중 '안전한 디코딩 창 경계를 확인할 수 없어 재개 위치를 저장하지 않았습니다.'로 영상이 실패하던 문제(5.2 창 경계를 넘는 단어 없는 조각). 회귀 테스트: `test_checkpoint_transcribe_paths.py`의 `test_wordless_tail_past_boundary_is_dropped_but_kept_in_prompt`(고치기 전 코드에서 실패 확인). 단어 시각이 있는 조각이 넘는 경우는 기존 두 검사가 계속 409를 확인한다.
@@ -1031,14 +1034,14 @@ LLM 호출은 모두 `LlamaTextModel.generate`(JSON 스키마 제약)이며 요�
   - 회귀 테스트: `test_waveforms.py`의 `test_release_stops_running_extraction_and_blocks_new_ones`가 자식이 연 파일을 release 뒤 이름을 바꿀 수 있는지 확인한다. 같은 프로세스의 GIL 다툼 자체는 단위 테스트로 고정하지 않았다(시간 측정이라 불안정).
 - 2026-11-01 수정: 작업 기록 펼침 목록이 펼친 직후 오른쪽이 약 15px 줄어들던 문제.
   - 원인(Chrome 156 측정): Chrome이 꾸밀 수 있는 선택칸 목록(`::picker(select)`, `overflow: auto`)을 처음 배치할 때 세로 스크롤바 폭을 너비에 넣었다가, 약 0.25초 뒤 다시 배치하면서 뺀다(212→197px). 스크롤을 끄거나 스크롤바 자리를 고정하면 처음부터 고정 너비로 열렸다.
-  - 수정: 스크롤바 자리를 늘 비워 둔다([DESIGN](../DESIGN.md) 펼침 목록). 목록 짧음·40개 이상 긺 모두 열린 동안 너비 변화 0건, 편집 버튼은 잘리지 않는다.
+  - 수정: 스크롤바 자리를 늘 비워 둔다(DESIGN(이전 저장소) 펼침 목록). 목록 짧음·40개 이상 긺 모두 열린 동안 너비 변화 0건, 편집 버튼은 잘리지 않는다.
   - 같이 고친 것: 진행 상황이 올 때마다(1초) '작업 기록·편집' 줄의 속성을 같은 값으로 다시 쓰던 것을, 바뀔 때만 쓰게 했다. 또 첫 실행 때 열린 작업 대신 '새 작업'에 체크가 남던 문제는 `openBatch`가 선택칸을 연 작업에 맞추도록 고쳤다.
   - 검증: Playwright `playwright.config.cjs` 6건 통과, `whitebox-frontend` 46건 중 44건 통과. 실패한 2건(다크)은 다시 돌려 양 테마 모두 통과했다. 같은 시각 다른 작업이 그 spec과 화면 파일을 고치던 중이었다. Chrome 156에서 측정했다.
 - 2026-10-31 수정: 크게 녹음돼 잘린(클리핑) 영상의 파형이 거의 사각형으로 보이던 문제. 버킷별 최소·최대 봉우리 대신 가장 큰 값에 맞춘 음량(RMS)을 쓴다(6절). 회귀 테스트: `tests/test_waveforms.py`의 `test_brief_full_scale_peaks_do_not_fill_the_height`(예전 방식이면 전부 1.0), `test_silent_audio_is_flat_and_finite`.
 - 2026-10-31 수정: 요약 생성 중 일시중지하면 그 요약이 끝날 때까지 약 144초 동안 '일시중지 처리 중'이던 문제. 목차·제목·요약은 이제 바로 멈추고 재시작 때 이어 한다(5.1). 같이 고친 것: 큐로 들어온 단독 목차·요약 실행 중에 일시중지하면 서버를 재시작할 때까지 '일시중지 처리 중'에 머물던 결함, llama-server 종료로 생긴 목차 연결 오류를 실패로 기록하던 결함. 회귀 테스트: `test_summary.py`의 `test_pause_interrupts_running_summary_and_restart_resumes`·`test_stop_route_pauses_running_text_work`, `test_analysis_requests.py`의 `test_pause_interrupts_running_titles_and_resumes`, `test_whitebox_core_worker.py`의 `test_pause_during_*_settles_stopped`.
 - 2026-10-31 수정: 작업 폴더를 옛 Codex 폴더에서 옮긴 뒤, 옛 작업 35개 중 34개의 영상 경로가 옛 위치를 가리켜 재시작('재시작할 원본 영상 파일이 없습니다')·작업 초기화(소유 경로 아님)·재생이 막히던 결함. 서버 시작 때 경로를 새 위치로 고친다(3.1). 같은 날 일시중지 작업이 대기 요약 때문에 기록 관리에서 삭제되지 않던 결함도 고쳤다(5.1). 회귀 테스트: `tests/test_whitebox_core_store.py`의 `test_relocate_media_after_workspace_move`, `tests/test_whitebox_core_config.py`의 `test_paused_batch_with_waiting_derived_work_can_be_trashed`.
 - 2026-10-31 수정: 처리 현황의 진행 중 단계 원이 깜빡이지도, 빛나지도 않던 문제. 등록 안내를 지우며 `progress-status.css`의 두 줄짜리 선택자 끝줄만 지워 앞줄이 쉼표로 끝났고, 브라우저가 뒤따르는 `@keyframes processing-pulse`까지 잘못된 규칙으로 버렸다(같은 규칙이 맡던 '시작한 작업의 등록 칸 숨김'도 함께 꺼짐). 선택자를 닫아 복구했다. `light-sidebar.spec`은 이제 애니메이션 이름뿐 아니라 실제 실행(`getAnimations`)과 밝기 변화(0.4↔1)를 확인한다. 깨진 CSS로 되돌려 이 검사가 6개 폭·테마 모두에서 실패하는 것도 확인했다.
-- 2026-10-31 화이트박스 검사로 수정한 주요 동작 변경(상세·회귀 테스트는 [WHITE_BOX_TEST_PLAN](WHITE_BOX_TEST_PLAN.md) 첫 절):
+- 2026-10-31 화이트박스 검사로 수정한 주요 동작 변경(상세·회귀 테스트는 WHITE_BOX_TEST_PLAN(이전 저장소) 첫 절):
   - 업로드 파일명: Windows 예약 이름 변형(`CON .mp4`, 첨자 COM/LPT, CONIN$/CONOUT$)과 255 UTF-16 단위 초과(Linux는 255바이트 초과)는 거부한다. 한 파일의 저장 오류는 그 파일만 거부하고 나머지는 유지한다.
   - MP4 렌더 요청이 큐 제출 단계에서 실패하면 대기 상태로 남기지 않고 `failed`로 기록한다(단일·일괄 모두).
   - 일괄 ZIP: 파일이 사라지면 대여를 즉시 반환하고 404, 중단된 다운로드는 파일을 닫은 뒤 정리한다.
@@ -1054,7 +1057,7 @@ LLM 호출은 모두 `LlamaTextModel.generate`(JSON 스키마 제약)이며 요�
 - 2026-10-30에 수정한 결함:
   - D1: 저장한 구조 자막의 구간 재인식 차단
   - D2: 이전 리비전 대기 요청의 요약 상태 표시
-- 원인, 수정 내용, 검증은 [WHITE_BOX_TEST_PLAN](WHITE_BOX_TEST_PLAN.md) 첫 절에 있다.
+- 원인, 수정 내용, 검증은 WHITE_BOX_TEST_PLAN(이전 저장소) 첫 절에 있다.
 
 ### 8.4 미검증 항목
 - **Cohere Transcribe(5.2, 2026-12-09 도입):**
@@ -1069,7 +1072,7 @@ LLM 호출은 모두 `LlamaTextModel.generate`(JSON 스키마 제약)이며 요�
 - 세 Whisper 모델의 속도·메모리·품질 비교
 - 시스템 전체 최대 RAM, 대량 큐와 장시간 사용, 발열
 - pip 캐시가 없는 다른 PC에서 `방울자막 실행.bat`으로 처음부터 설치하는 과정(개발 PC의 새 clone에서는 2026-12-21 확인, 8.2)
-- Linux에서의 실행(이 저장소 범위 밖, 코드 분기만 남아 있다), Chrome 94 실기 실행(화면 코드 정적 호환 검토는 완료, [WHITE_BOX_TEST_PLAN](WHITE_BOX_TEST_PLAN.md)), OS 전체 폐쇄망 환경, 실제 FFmpeg/libass로 MP4 출력
+- Linux에서의 실행(이 저장소 범위 밖, 코드 분기만 남아 있다), Chrome 94 실기 실행(화면 코드 정적 호환 검토는 완료, WHITE_BOX_TEST_PLAN(이전 저장소)), OS 전체 폐쇄망 환경, 실제 FFmpeg/libass로 MP4 출력
 - 실제 IME 연속 입력, 보조기기, 폰트 확대
 - 전체 화이트박스 버튼 검사(진행 중)
 
@@ -1133,7 +1136,7 @@ Playwright 3건 실패는 코드 변경 전 상태다. `editor-density`(1440 라
 | 3 | 백엔드 운영 안전성(아래) | 772 통과 |
 | 4 | 프런트엔드 안전성(아래) | Playwright design·ui·whitebox·whitebox-frontend 98건 통과(수정 전에도 98건) |
 | 5 | 구조 개선(아래) | 772 통과. Playwright 98건 중 97 통과, `stage-slider-geometry`의 '동작 줄이기에서도 미끄러진다' 1건 실패 → 단독 3회 재실행은 모두 통과(실행 중 애니메이션을 시점으로 읽는 검사라 부하에 따라 흔들린다. 이번 변경과 무관) |
-| 6 | 여러 명 접속 대비 문서 [MULTI_USER_READINESS](MULTI_USER_READINESS.md)(구현 없음) | - |
+| 6 | 여러 명 접속 대비 문서 MULTI_USER_READINESS(이전 저장소)(구현 없음) | - |
 
 단계 3에서 바꾼 동작(구현):
 - 서버 시작 때 `uploads/<묶음>/<작업 ID>/` 중 `jobs`에 없는 폴더를 지운다(`upload_storage.remove_orphan_uploads`). 받는 도중 프로세스가 죽으면 DB 행 없는 영상이 남던 것을 막는다. 앱이 만든 모양(32자 16진 폴더, 링크 아님, 일반 파일만)일 때만 지운다.
@@ -1250,14 +1253,10 @@ R8의 CSS 계산값 비교 도구 `tests/css-snapshot.cjs`(수동 실행, Playwr
   - 이식 전에 측정 항목과 판정 기준을 이 문서에 먼저 정의한다(PORT_GAP 7절 8번에 초안).
 
 ## 10. 관련 문서
-- **제품과 디자인:** [PRODUCT](../PRODUCT.md), [DESIGN](../DESIGN.md)
 - **설치 안내:** [README](../README.md). 설치·실행 방법만 짧게 둔다(2026-12-28 사용자 결정)
 - **구조와 동작 요약:** [ARCHITECTURE](ARCHITECTURE.md). 시작·처리 흐름, 폴더와 파일 역할, 라이브러리 표
-- **실행 안내:** [README_WINDOWS](../bangul-subtitle-windows/README_WINDOWS.md)
+- **사용 설명서:** [README_WINDOWS](../bangul-subtitle-windows/README_WINDOWS.md)
 - **리팩터링 구조:** REFACTORING(이전 저장소)
-- **코드 정독 순서:** [BANGUL_CODE_READING_GUIDE](BANGUL_CODE_READING_GUIDE.md). 처음 읽는 사람을 위한 파일·함수 순서와 확인 질문
-- **자막 이후 단계 정독·reference 대조:** [BANGUL_AFTER_SUBTITLE_READING_GUIDE](BANGUL_AFTER_SUBTITLE_READING_GUIDE.md). 목차·요약·km101 흐름을 EDO_STT_AI_CODE_READING_GUIDE(이전 저장소)(reference 정독 가이드)와 단계별로 맞춰 본다
 - **reference 사양·결과 형식:** REFERENCE_PIPELINE_ANALYSIS_20261101(이전 저장소), [RESULT_JSON_FORMAT_20261101](RESULT_JSON_FORMAT_20261101.md). 이식 전 구현 분석과 결정 목록(BANGUL_PIPELINE_ANALYSIS, PORT_GAP_ANALYSIS)은 history 에 있다
 - **보안·무결성:** [SECURITY_INTEGRITY](SECURITY_INTEGRITY.md)
-- **여러 명 접속 대비(제안):** [MULTI_USER_READINESS](MULTI_USER_READINESS.md). 지금 구조에서 막히는 지점과 권장 순서
 - **과거 문서:** docs/history(이전 저장소)(릴리스 감사, 두 영상 E2E, 폐기 설계·UI 안 포함). 당시 상태의 기록이며 현재 사양이 아니다.
