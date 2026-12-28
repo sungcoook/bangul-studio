@@ -1251,6 +1251,8 @@ R8의 CSS 계산값 비교 도구 `tests/css-snapshot.cjs`(수동 실행, Playwr
 
 ## 10. 관련 문서
 - **제품과 디자인:** [PRODUCT](../PRODUCT.md), [DESIGN](../DESIGN.md)
+- **설치 안내:** [README](../README.md). 설치·실행 방법만 짧게 둔다(2026-12-28 사용자 결정)
+- **구조와 동작 요약:** [ARCHITECTURE](ARCHITECTURE.md). 시작·처리 흐름, 폴더와 파일 역할, 라이브러리 표
 - **실행 안내:** [README_WINDOWS](../bangul-subtitle-windows/README_WINDOWS.md)
 - **리팩터링 구조:** REFACTORING(이전 저장소)
 - **코드 정독 순서:** [BANGUL_CODE_READING_GUIDE](BANGUL_CODE_READING_GUIDE.md). 처음 읽는 사람을 위한 파일·함수 순서와 확인 질문

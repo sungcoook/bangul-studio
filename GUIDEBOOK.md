@@ -228,7 +228,8 @@ sequenceDiagram
 
 ## 관련 문서
 
-- [README.md](README.md): 설치·실행·폴더 구조·라이브러리 표
+- [README.md](README.md): 설치와 실행 방법
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): 시작·처리 흐름, 폴더와 파일 역할, 라이브러리 표
 - [docs/ENGINEERING.md](docs/ENGINEERING.md): 요구사항, 처리 순서, 판단 근거, 검증 상태
 - [docs/BANGUL_CODE_READING_GUIDE.md](docs/BANGUL_CODE_READING_GUIDE.md), [docs/BANGUL_AFTER_SUBTITLE_READING_GUIDE.md](docs/BANGUL_AFTER_SUBTITLE_READING_GUIDE.md): 더 자세한 정독 순서와 추적 예시
 - [docs/SECURITY_INTEGRITY.md](docs/SECURITY_INTEGRITY.md): 보안 경계
